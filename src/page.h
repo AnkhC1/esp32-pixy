@@ -1,0 +1,54 @@
+#pragma once
+static const char kPage[] = R"HTML(<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Camera setup</title>
+<style>
+body{font:16px system-ui,sans-serif;margin:16px;max-width:660px;color:#111;background:#fff}
+h1{font-size:24px;margin:0 0 8px}
+canvas{width:100%;display:block;background:#ddd;touch-action:none;cursor:crosshair}
+button{font:inherit;padding:10px 14px;margin:4px 4px 4px 0;min-height:44px;border:2px solid #767676;border-radius:6px;background:#f2f2f2;color:#111}
+button[aria-pressed=true]{border-color:#0b57d0;background:#d3e3fd}
+#m{min-height:3em}label{display:block;margin:12px 0}input{width:100%}
+</style>
+<h1>Camera setup</h1>
+<p>Choose a number, then drag a box over the object. Keep the box inside the object's edges.</p>
+<div id="sigs" role="group" aria-label="Colour number"></div>
+<canvas id="c" width="632" height="416" aria-label="Live camera image. Drag to teach a colour."></canvas>
+<p id="m" role="status">Starting. This can take 15 seconds.</p>
+<label>Tolerance for the next colour you teach: <output id="tv">12</output>
+<input id="t" type="range" min="0" max="40" value="12"></label>
+<button id="clear">Clear this colour</button><button id="lock">Lock to this lighting</button><button id="done">Done: turn Wi-Fi off</button>
+<p id="s"></p>
+<script>
+const $=q=>document.querySelector(q),cv=$('#c'),cx=cv.getContext('2d'),m=$('#m'),im=new Image();
+const colors=['#e60000','#0050ff','#008a00','#b000c8','#c05a00','#007f8f','#555'];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let sig=1,job=null,drag=null,st={blocks:[],used:[]},ready=false,off=false;
+for(let i=1;i<8;i++){const b=document.createElement('button');b.onclick=()=>{sig=i;show()};$('#sigs').append(b)}
+function show(){[...$('#sigs').children].forEach((b,i)=>{b.textContent=(i+1)+(st.used[i]?' \u2713':'');b.setAttribute('aria-pressed',i+1===sig);
+b.setAttribute('aria-label','Colour '+(i+1)+(st.used[i]?', taught':', empty'))})}
+function draw(){if(ready)cx.drawImage(im,0,0,632,416);cx.lineWidth=4;cx.font='bold 22px system-ui';
+for(const[g,x,y,w,h,n]of st.blocks){const l=(x-w/2)*2,t=(y-h/2)*2;cx.strokeStyle='#fff';cx.lineWidth=7;cx.strokeRect(l,t,w*2,h*2);
+cx.strokeStyle=colors[g-1];cx.lineWidth=4;cx.strokeRect(l,t,w*2,h*2);const ty=t>26?t-6:t+22;cx.lineWidth=5;cx.strokeStyle='#fff';cx.strokeText(g,l,ty);cx.fillStyle=colors[g-1];cx.fillText(g,l,ty)}
+if(drag){cx.setLineDash([8,6]);cx.strokeStyle='#000';cx.lineWidth=4;const r=box();cx.strokeRect(r.x*2,r.y*2,r.w*2,r.h*2);cx.setLineDash([])}}
+const at=e=>{const r=cv.getBoundingClientRect();return[Math.min(316,Math.max(0,(e.clientX-r.left)/r.width*316)),Math.min(208,Math.max(0,(e.clientY-r.top)/r.height*208))]};
+const box=()=>({x:Math.round(Math.min(drag.a[0],drag.b[0])),y:Math.round(Math.min(drag.a[1],drag.b[1])),w:Math.round(Math.abs(drag.a[0]-drag.b[0])),h:Math.round(Math.abs(drag.a[1]-drag.b[1]))});
+cv.onpointerdown=e=>{if(!ready||job)return;cv.setPointerCapture(e.pointerId);const p=at(e);drag={a:p,b:p};draw()};
+cv.onpointermove=e=>{if(drag){drag.b=at(e);draw()}};
+cv.onpointerup=()=>{if(!drag)return;const r=box();drag=null;job=`/teach?sig=${sig}&x=${r.x}&y=${r.y}&w=${r.w}&h=${r.h}&tolerance=${$('#t').value}`};
+cv.onpointercancel=()=>{drag=null};
+$('#t').oninput=e=>$('#tv').value=e.target.value;
+$('#clear').onclick=()=>job='/clear?sig='+sig;
+$('#lock').onclick=()=>{job='/lock';m.textContent='Working, up to 15 seconds. Keep the camera still.'};
+$('#done').onclick=()=>job='/done';
+show();
+(async()=>{while(!off){try{
+if(job){const j=job;const r=await fetch(j,{method:'POST'});m.textContent=await r.text();job=null;if(j==='/done'&&r.ok){off=true;break}}
+// While a box is being drawn the picture holds still, so the box teaches what is shown.
+if(drag){await wait(50);continue}
+const r=await fetch('/frame.jpg',{cache:'no-store'});if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob());
+const t=await(await fetch('/state')).json();
+await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=u});URL.revokeObjectURL(u);
+if(!ready){ready=true;m.textContent='Ready.'}
+st=t;show();draw();$('#s').textContent=`${t.fps} images per second. ${t.blocks.length} found. Mode: ${t.mode}.`;
+await wait(100)}catch(e){if(!job)m.textContent=ready?'Lost the camera. Retrying...':'Waiting for the camera. This can take 15 seconds.';await wait(1000)}}})();
+</script></html>)HTML";

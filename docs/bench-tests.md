@@ -1,4 +1,4 @@
-# Bench tests 1 and 2
+# Bench tests
 
 You need [PlatformIO](https://platformio.org/install) (the VS Code extension or `pip install platformio`), the camera board and its programmer. Test 2 also needs a UNO R4 WiFi and a two-way 3.3 V/5 V level shifter.
 
@@ -12,12 +12,6 @@ If the monitor opens but stays blank, press the reset button on the board.
 
 If the ESP32-CAM will not upload, hold the programmer's IO0 button, press reset, then try again.
 
-## Live view
-
-1. Run `pio run -e esp32cam_view -t upload -t monitor`. Press reset if nothing appears.
-2. Join the Wi-Fi network it prints, then open `http://192.168.4.1`. The network has no internet, so choose to stay connected if asked. On a phone, turn off mobile data if the page does not load.
-3. Point the camera at a normal scene and press **Lock to this scene**. Colours should look natural, and the exposure and gain numbers must not change afterwards.
-
 ## Test 2: talk to the robot (about 30 minutes)
 
 ### Install the Pixy2 library on your computer
@@ -25,7 +19,7 @@ If the ESP32-CAM will not upload, hold the programmer's IO0 button, press reset,
 2. In `Documents/Arduino/libraries/Pixy2`, delete `ZumoBuzzer.cpp`, `ZumoBuzzer.h`, `ZumoMotors.cpp` and `ZumoMotors.h`. They drive a different robot and do not build for the UNO R4. A real Pixy2 needs this too.
 
 ### Load both boards
-1. Camera: `pio run -e esp32cam -t upload` (or `esp32s3cam`).
+1. Camera: `pio run -e esp32cam_fake -t upload` (or `esp32s3cam_fake`).
 2. R4: open `examples/r4_check/r4_check.ino` in the Arduino IDE and upload.
 
 ### Wire them, with everything unplugged
@@ -68,10 +62,29 @@ The ESP32-CAM has no power light. Look at the small red LED on its back:
 
 | Red LED | Meaning | Check |
 |---|---|---|
-| Off | No power, or the wrong program | 5V and GND wires; load `esp32cam` again |
+| Off | No power, or the wrong program | 5V and GND wires; load `esp32cam_fake` again |
 | Slow blink, once a second | Running, but hears nothing | OE and VA, then R4 pin 1 to B1 and A1 to pin 13 |
 | Fast blink | Hears signals it cannot read | Both baud settings match; common GND |
 | Steady | Answering | Pin 14 to A2, and B2 to R4 pin 0 |
 
+## Test 3: teach a colour (about 10 minutes)
+
+Do not use ducks yet. They are kept for the final test.
+
+1. Put the camera on its programmer and run `pio run -e esp32cam -t upload -t monitor`. Press reset if nothing appears.
+2. Face the camera at the scene. Join the Wi-Fi network it prints, then open `http://192.168.4.1`. The network has no internet, so choose to stay connected. It turns off after 60 seconds if nobody joins; press reset to bring it back.
+3. The picture can take 15 seconds to start. Colours should look natural. This also checks the cold start.
+4. Drag a box inside a strongly coloured object. A box labelled 1 should follow it as you move it.
+5. Choose 2 and teach a second colour.
+6. Try to teach a white or grey object. It should refuse and say why.
+7. Press reset. After it restarts, both colours should still work.
+8. Press **Done**, then read the frame rate in the serial monitor. Target: at least 15 fps.
+
+## Test 4: the robot reads real detections
+
+1. Wire the camera to the R4 as in test 2.
+2. In the Arduino IDE, open **File > Examples > Pixy2 > ccc_i2c_uart**. Change its include and object to `Pixy2UART.h` and `Pixy2UART pixy;`.
+3. The serial monitor should list a block for each taught object, with `x` rising as the object moves right.
+
 ## What to send back
-The camera speed table, the final line of each 10-minute run, and whether step 3 recovered.
+The numbers each test asks for, plus anything that did not behave as described.
