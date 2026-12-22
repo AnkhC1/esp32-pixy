@@ -37,6 +37,21 @@ If the ESP32-CAM will not upload, hold the programmer's IO0 button, press reset,
 | pin 1 (TX) | HV1 to LV1 | RX: **13** on ESP32-CAM, **21** on S3 |
 | pin 0 (RX) | HV2 to LV2 | TX: **14** on both |
 
+**With a TXS0108E module** (pins marked VA, VB, OE, A1-A8, B1-B8), the A side is 3.3 V and the B side is 5 V:
+
+| TXS0108E | Connect to |
+|---|---|
+| VA | camera board 3V3 |
+| OE | VA (3.3 V). Without this the module stays off |
+| VB | R4 5V |
+| GND | R4 GND and camera GND |
+| B1 | R4 pin 1 (TX) |
+| A1 | camera RX: **13** on ESP32-CAM, **21** on S3 |
+| B2 | R4 pin 0 (RX) |
+| A2 | camera TX: **14** |
+
+The camera board's 5V still goes to R4 5V. Keep the signal wires under about 15 cm, because this chip can misbehave with long ones.
+
 - Do not connect R4 pin 1 straight to the camera board. It is 5 V and can damage it.
 - Lift the ESP32-CAM off its programmer first, and leave its SD card slot empty.
 - On the S3 board, check that pins 14 and 21 are labelled and free. If not, change them in `src/board_pins.h`.
