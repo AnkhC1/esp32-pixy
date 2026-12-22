@@ -55,3 +55,10 @@ void cameraLockExposure() {
   s->set_gain_ctrl(s, 0);
   s->set_whitebal(s, 0);
 }
+
+bool cameraSetClockDivider(int divider) {
+  sensor_t* s = esp_camera_sensor_get();
+  if (!s || s->id.PID != OV2640_PID || divider < 1 || divider > 64) return false;
+  // 0x100 selects the sensor register bank; 0x11 is CLKRC, low 6 bits = divider - 1.
+  return s->set_reg(s, 0x111, 0x3F, divider - 1) >= 0;
+}

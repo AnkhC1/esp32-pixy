@@ -1,13 +1,28 @@
 # Camera speed
 
-Test: `esp32cam_speed` / `esp32s3cam_speed`, 320x240 RGB565, Wi-Fi off, 60 seconds.
+320x240 RGB565, 20 MHz camera clock, Wi-Fi off.
 
-| | ESP32-CAM | ESP32-S3-CAM |
-|---|---|---|
-| Text printed on the board and module | | |
-| Sensor ID | | |
-| Capture only (fps) | | |
-| Capture + read pixels (fps) | | |
-| Worst frame (ms) | | |
-| Left half colour, view clear (R G B) | | |
-| Left half colour, right half covered by a bright sheet (R G B) | | |
+## First run, 22 December 2026: ESP32-CAM, OV2640 (sensor ID 0x26)
+
+| | Result |
+|---|---|
+| Capture only | 12.5 fps, worst frame 79 ms |
+| Capture + read every pixel | 12.5 fps, worst frame 87 ms |
+| Missed frames | 0 |
+
+The sensor sets this limit, not the ESP32. For RGB565 on the original ESP32, Espressif's `ov2640.c` divides the sensor clock by 4 (`clk_div = 3`).
+
+## Faster clock settings
+
+"Mismatched rows" compares rows of the sensor's colour-bar pattern. A setting is usable if it stays close to the "clock / 4" figure and misses no frames.
+
+| Clock | ESP32-CAM fps | Worst frame | Missed | Mismatched rows |
+|---|---|---|---|---|
+| / 4 (driver default) | | | | |
+| / 3 | | | | |
+| / 2 | | | | |
+| / 1 | | | | |
+
+## Exposure lock
+
+Not checked yet.
