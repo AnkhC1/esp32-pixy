@@ -9,6 +9,8 @@ You need [PlatformIO](https://platformio.org/install) (the VS Code extension or 
 3. Let it run for 60 seconds with the camera facing something evenly lit. Copy the numbers into `docs/results/camera-speed.md`.
 4. Note the "left half average" colour. Hold white paper over the **right** half of the view only. The left-half numbers should stay within about 5.
 
+If the monitor opens but stays blank, press the reset button on the board.
+
 If the ESP32-CAM will not upload, hold the programmer's IO0 button, press reset, then try again.
 
 ## Test 2: talk to the robot (about 30 minutes)
