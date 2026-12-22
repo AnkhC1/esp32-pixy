@@ -84,7 +84,7 @@ Do not use ducks yet. They are kept for the final test.
 
 1. Load the camera: `pio run -e esp32cam -t upload`. Teach a strong colour or two and press **Done**.
 2. Wire it to the R4 as in test 2.
-3. In the Arduino IDE, open **File > Examples > Pixy2 > ccc_i2c_uart**. Change the include to `Pixy2UART.h` and the object to `Pixy2UART pixy;`. Remove any I2C lines above them. Upload it.
+3. In the Arduino IDE, open **File > Examples > Pixy2 > ccc_i2c_uart**. Near the top, change `#define I2C` to `//#define I2C`, and `//#define UART` to `#define UART`. Upload it.
 4. Open the serial monitor at the speed the sketch uses. It should list a block for each taught object. `x` rises from 0 to 315 as the object moves right, and `y` rises from 0 to 207 as it moves down.
 5. Pull the camera's 5V wire for 10 seconds, then reconnect it. The R4 should keep running, and blocks should return after about 20 seconds.
 
