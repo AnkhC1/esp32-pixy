@@ -1,0 +1,4 @@
+.pio/
+.vscode/
+third_party/
+__pycache__/
