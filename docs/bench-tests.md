@@ -6,7 +6,7 @@ You need [PlatformIO](https://platformio.org/install) (the VS Code extension or 
 
 1. Get the code: `git clone -b build-v1 https://github.com/AnkhC1/esp32-pixy && cd esp32-pixy`
 2. Connect the camera board by USB and run `pio run -e esp32cam_speed -t upload -t monitor`. For the S3 board use `esp32s3cam_speed`.
-3. Let it finish two rounds with the camera still and facing something evenly lit. Each round tries four clock speeds. Copy the numbers into `docs/results/camera-speed.md`.
+3. Keep the camera still, facing something evenly lit. After about a minute it asks you to cover the **right** half of the view with white paper. Copy the output into `docs/results/camera-speed.md`.
 
 If the monitor opens but stays blank, press the reset button on the board.
 

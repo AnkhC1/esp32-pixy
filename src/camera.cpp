@@ -28,7 +28,9 @@ bool cameraBegin() {
   c.fb_count = 2;
   c.fb_location = CAMERA_FB_IN_PSRAM;
   c.grab_mode = CAMERA_GRAB_LATEST;
-  return esp_camera_init(&c) == ESP_OK;
+  if (esp_camera_init(&c) != ESP_OK) return false;
+  if (kClockDivider) cameraSetClockDivider(kClockDivider);  // other sensors keep the default
+  return true;
 }
 
 camera_fb_t* cameraGrab() { return esp_camera_fb_get(); }
