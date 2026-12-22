@@ -65,12 +65,13 @@ TeachResult teach(const FrameView& f, int x, int y, int w, int h, uint8_t tolera
   // If the box's own spread includes pure grey, it is noise on something grey.
   if (u0 <= 0 && u1 >= 0 && v0 <= 0 && v1 >= 0) return TeachResult::NotColorful;
 
-  out.uMin = u0 - tolerance;
-  out.uMax = u1 + tolerance;
-  out.vMin = v0 - tolerance;
-  out.vMax = v1 + tolerance;
-  const int low = percentile(light, 256, good, 10) * 35 / 100;  // still match in shadow
-  out.minBrightness = low < 16 ? 16 : low;
+  out.uMin = u0;
+  out.uMax = u1;
+  out.vMin = v0;
+  out.vMax = v1;
+  out.tolerance = tolerance;
+  const int low = percentile(light, 256, good, 10) * 42 / 100;  // still match in shadow
+  out.minBrightness = low < 24 ? 24 : low;
   out.used = true;
   return TeachResult::Ok;
 }
@@ -81,14 +82,15 @@ void buildTable(const Signature (&sigs)[kSignatures], uint8_t* table) {
     const Color c = colorAt(i);
     const float strength = chroma(c.u, c.v);
     // Colours are stored in steps of 8, which shifts dark ones the most.
-    const float slack = 400.0f / (c.brightness + 1);
+    const float slack = fminf(10.0f, 400.0f / (c.brightness + 1));
     float nearest = 1e9f;
     for (int s = 0; s < kSignatures; ++s) {
       const Signature& g = sigs[s];
       if (!g.used || c.brightness < g.minBrightness) continue;
-      if (c.u < g.uMin - slack || c.u > g.uMax + slack || c.v < g.vMin - slack || c.v > g.vMax + slack) continue;
+      const float room = slack + g.tolerance;
+      if (c.u < g.uMin - room || c.u > g.uMax + room || c.v < g.vMin - room || c.v > g.vMax + room) continue;
       const float cu = (g.uMin + g.uMax) / 2.0f, cv = (g.vMin + g.vMax) / 2.0f;
-      if (strength < chroma(cu, cv) * 0.5f) continue;  // keeps wide tolerances from reaching grey
+      if (strength < chroma(cu, cv) * 0.65f) continue;  // keeps wide tolerances from reaching grey
       const float distance = chroma(c.u - cu, c.v - cv);
       if (distance < nearest) {
         nearest = distance;

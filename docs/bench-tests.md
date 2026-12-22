@@ -75,7 +75,7 @@ Do not use ducks yet. They are kept for the final test.
 2. Face the camera at the scene. Join the Wi-Fi network it prints, then open `http://192.168.4.1`. The network has no internet, so choose to stay connected. It turns off after 60 seconds if nobody joins; press reset to bring it back.
 3. The picture can take 15 seconds to start. Colours should look natural. This also checks the cold start.
 4. Drag a box inside a strongly coloured object. A box labelled 1 should follow it as you move it.
-5. Choose 2 and teach a second colour.
+5. Choose 2 and teach a second colour. If it says the colour also matches other places, note how many.
 6. Try to teach a white or grey object. It should refuse and say why.
 7. Press reset. After it restarts, both colours should still work.
 8. Press **Done**, then read the frame rate in the serial monitor. Target: at least 15 fps.

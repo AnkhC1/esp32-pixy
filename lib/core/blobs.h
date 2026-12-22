@@ -22,7 +22,7 @@ class BlobFinder {
 
   Run runs_[2][kMaxRuns];
   Area areas_[kMaxAreas];
-  int16_t free_[kMaxAreas];
+  int16_t free_[kMaxAreas], merged_[kMaxAreas];
   Found found_[kMaxBlocks];
   int foundCount_ = 0;
 };

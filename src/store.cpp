@@ -2,7 +2,7 @@
 #include <Preferences.h>
 
 namespace {
-constexpr uint32_t kFormat = 1;  // change whenever Signature changes
+constexpr uint32_t kFormat = 2;  // change whenever Signature or the camera's colour settings change
 struct Saved { uint32_t format; Signature sigs[kSignatures]; };
 }  // namespace
 

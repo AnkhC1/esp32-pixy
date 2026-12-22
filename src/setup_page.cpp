@@ -3,6 +3,7 @@
 #include <WebServer.h>
 #include <WiFi.h>
 #include <esp_camera.h>
+#include <tune.h>
 #include "page.h"
 #include "store.h"
 #include "vision_task.h"
@@ -17,6 +18,8 @@ Results shown;             // what was found in that picture
 bool haveImage = false, running = false, stopSoon = false;
 uint32_t busyMs = 0;
 Signature sigs[kSignatures];
+uint8_t* scratch = nullptr;  // colour table for trying out tolerances
+BlobFinder finder;
 
 void text(int code, const char* words) { server.send(code, "text/plain", words); }
 
@@ -47,6 +50,11 @@ void sendState() {
     if (i) out += ",";
     out += sigs[i].used ? "true" : "false";
   }
+  out += "],\"tol\":[";
+  for (int i = 0; i < kSignatures; ++i) {
+    snprintf(part, sizeof part, "%s%u", i ? "," : "", sigs[i].tolerance);
+    out += part;
+  }
   out += "]}";
   server.send(200, "application/json", out);
 }
@@ -62,13 +70,31 @@ void doTeach() {
   const int sig = number("sig");
   if (sig < 1 || sig > kSignatures || !haveImage) return text(400, "Not ready. Try again.");
   const FrameView view = {image, kColorWidth, kColorHeight, kColorWidth * 2};
-  switch (teach(view, number("x"), number("y"), number("w"), number("h"), constrain(number("tolerance"), 0, 40), sigs[sig - 1])) {
-    case TeachResult::Ok: return saveAndUse("Colour learned and saved.");
+  const int x = number("x"), y = number("y"), w = number("w"), h = number("h");
+  Signature& s = sigs[sig - 1];
+  switch (teach(view, x, y, w, h, 12, s)) {
+    case TeachResult::Ok: {
+      const Tuned t = tuneTolerance(view, x, y, w, h, s, scratch, finder);
+      s.tolerance = t.tolerance;
+      if (t.elsewhere == 0) return saveAndUse("Colour learned and saved.");
+      char words[180];
+      snprintf(words, sizeof words, "Learned and saved, but it also matches %d other place%s in the picture. "
+               "If those are not the same kind of object, use a stronger colour or a plainer background.",
+               t.elsewhere, t.elsewhere == 1 ? "" : "s");
+      return saveAndUse(words);
+    }
     case TeachResult::NotColorful: return text(200, "Not learned: that is too close to white, grey or black. Use a stronger colour.");
-    case TeachResult::TooDark: return text(200, "Not learned: too dark. Add light, or press Lock to this lighting.");
-    case TeachResult::TooBright: return text(200, "Not learned: washed out. Reduce glare, or press Lock to this lighting.");
+    case TeachResult::TooDark: return text(200, "Not learned: too dark. Add light or move closer.");
+    case TeachResult::TooBright: return text(200, "Not learned: too pale or too brightly lit. Use a stronger colour, or tilt it away from the light.");
     case TeachResult::BoxTooSmall: return text(200, "Not learned: the box is too small. Move closer or draw a bigger one.");
   }
+}
+
+void doTolerance() {
+  const int sig = number("sig");
+  if (sig < 1 || sig > kSignatures || !sigs[sig - 1].used) return text(400, "Teach this colour first.");
+  sigs[sig - 1].tolerance = constrain(number("value"), 0, 40);
+  saveAndUse("Tolerance changed.");
 }
 
 void doClear() {
@@ -98,7 +124,8 @@ void stop() {
 void setupPageBegin(const Signature (&saved)[kSignatures]) {
   for (int i = 0; i < kSignatures; ++i) sigs[i] = saved[i];
   image = (uint8_t*)ps_malloc(kImageBytes);
-  if (!image) { Serial.println("No PSRAM for the setup page."); return; }
+  scratch = (uint8_t*)ps_malloc(kTableSize);
+  if (!image || !scratch) { Serial.println("No PSRAM for the setup page."); return; }
 
   const uint64_t mac = ESP.getEfuseMac();
   const unsigned a = (mac >> 32) & 0xFF, b = (mac >> 40) & 0xFF;
@@ -112,6 +139,7 @@ void setupPageBegin(const Signature (&saved)[kSignatures]) {
   server.on("/frame.jpg", HTTP_GET, sendFrame);
   server.on("/state", HTTP_GET, sendState);
   server.on("/teach", HTTP_POST, doTeach);
+  server.on("/tolerance", HTTP_POST, doTolerance);
   server.on("/clear", HTTP_POST, doClear);
   server.on("/lock", HTTP_POST, doLock);
   server.on("/done", HTTP_POST, [] {

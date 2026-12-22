@@ -18,7 +18,6 @@ int BlobFinder::find(const FrameView& f, const uint8_t* table, int minArea, Bloc
   foundCount_ = 0;
   int freeCount = 0;
   for (int i = kMaxAreas - 1; i >= 0; --i) free_[freeCount++] = i;
-  static int16_t merged[kMaxAreas];
 
   Run* above = runs_[0];
   Run* row = runs_[1];
@@ -66,7 +65,7 @@ int BlobFinder::find(const FrameView& f, const uint8_t* table, int minArea, Bloc
         if (from.x1 > to.x1) to.x1 = from.x1;
         if (from.y0 < to.y0) to.y0 = from.y0;
         from.parent = mine;
-        merged[mergedCount++] = a;
+        merged_[mergedCount++] = a;
       }
       if (r.area < 0) {
         r.area = free_[--freeCount];
@@ -82,7 +81,7 @@ int BlobFinder::find(const FrameView& f, const uint8_t* table, int minArea, Bloc
     // 3. Finish areas that ended, then recycle the ones that were merged away.
     for (int i = 0; i < count; ++i) row[i].area = root(row[i].area);
     close(y);
-    for (int i = 0; i < mergedCount; ++i) free_[freeCount++] = merged[i];
+    for (int i = 0; i < mergedCount; ++i) free_[freeCount++] = merged_[i];
 
     Run* t = above;
     above = row;

@@ -14,18 +14,20 @@ button[aria-pressed=true]{border-color:#0b57d0;background:#d3e3fd}
 <div id="sigs" role="group" aria-label="Colour number"></div>
 <canvas id="c" width="632" height="416" aria-label="Live camera image. Drag to teach a colour."></canvas>
 <p id="m" role="status">Starting. This can take 15 seconds.</p>
-<label>Tolerance for the next colour you teach: <output id="tv">12</output>
-<input id="t" type="range" min="0" max="40" value="12"></label>
+<label>Tolerance for colour <span id="tn">1</span>: <output id="tv">12</output>
+<input id="t" type="range" min="0" max="40" value="12" disabled></label>
+<p>Lower it if the background is matched. Raise it if parts of the object are missed.</p>
 <button id="clear">Clear this colour</button><button id="lock">Lock to this lighting</button><button id="done">Done: turn Wi-Fi off</button>
 <p id="s"></p>
 <script>
 const $=q=>document.querySelector(q),cv=$('#c'),cx=cv.getContext('2d'),m=$('#m'),im=new Image();
 const colors=['#e60000','#0050ff','#008a00','#b000c8','#c05a00','#007f8f','#555'];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-let sig=1,job=null,drag=null,st={blocks:[],used:[]},ready=false,off=false;
+let sig=1,job=null,drag=null,sliding=false,st={blocks:[],used:[],tol:[]},ready=false,off=false;
 for(let i=1;i<8;i++){const b=document.createElement('button');b.onclick=()=>{sig=i;show()};$('#sigs').append(b)}
 function show(){[...$('#sigs').children].forEach((b,i)=>{b.textContent=(i+1)+(st.used[i]?' \u2713':'');b.setAttribute('aria-pressed',i+1===sig);
-b.setAttribute('aria-label','Colour '+(i+1)+(st.used[i]?', taught':', empty'))})}
+b.setAttribute('aria-label','Colour '+(i+1)+(st.used[i]?', taught':', empty'))});
+const t=$('#t');$('#tn').textContent=sig;t.disabled=!st.used[sig-1];if(!sliding&&st.used[sig-1]){t.value=st.tol[sig-1];$('#tv').value=t.value}}
 function draw(){if(ready)cx.drawImage(im,0,0,632,416);cx.lineWidth=4;cx.font='bold 22px system-ui';
 for(const[g,x,y,w,h,n]of st.blocks){const l=(x-w/2)*2,t=(y-h/2)*2;cx.strokeStyle='#fff';cx.lineWidth=7;cx.strokeRect(l,t,w*2,h*2);
 cx.strokeStyle=colors[g-1];cx.lineWidth=4;cx.strokeRect(l,t,w*2,h*2);const ty=t>26?t-6:t+22;cx.lineWidth=5;cx.strokeStyle='#fff';cx.strokeText(g,l,ty);cx.fillStyle=colors[g-1];cx.fillText(g,l,ty)}
@@ -34,9 +36,10 @@ const at=e=>{const r=cv.getBoundingClientRect();return[Math.min(316,Math.max(0,(
 const box=()=>({x:Math.round(Math.min(drag.a[0],drag.b[0])),y:Math.round(Math.min(drag.a[1],drag.b[1])),w:Math.round(Math.abs(drag.a[0]-drag.b[0])),h:Math.round(Math.abs(drag.a[1]-drag.b[1]))});
 cv.onpointerdown=e=>{if(!ready||job)return;cv.setPointerCapture(e.pointerId);const p=at(e);drag={a:p,b:p};draw()};
 cv.onpointermove=e=>{if(drag){drag.b=at(e);draw()}};
-cv.onpointerup=()=>{if(!drag)return;const r=box();drag=null;job=`/teach?sig=${sig}&x=${r.x}&y=${r.y}&w=${r.w}&h=${r.h}&tolerance=${$('#t').value}`};
+cv.onpointerup=()=>{if(!drag)return;const r=box();drag=null;job=`/teach?sig=${sig}&x=${r.x}&y=${r.y}&w=${r.w}&h=${r.h}`};
 cv.onpointercancel=()=>{drag=null};
-$('#t').oninput=e=>$('#tv').value=e.target.value;
+$('#t').oninput=e=>{sliding=true;$('#tv').value=e.target.value};
+$('#t').onchange=e=>{job=`/tolerance?sig=${sig}&value=${e.target.value}`;sliding=false;st.tol[sig-1]=+e.target.value};
 $('#clear').onclick=()=>job='/clear?sig='+sig;
 $('#lock').onclick=()=>{job='/lock';m.textContent='Working, up to 15 seconds. Keep the camera still.'};
 $('#done').onclick=()=>job='/done';

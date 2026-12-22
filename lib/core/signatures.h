@@ -8,7 +8,8 @@ constexpr int kTableSize = 32768;  // one entry per RGB555 colour
 // A taught colour, as a range of colour balance that ignores brightness:
 // u = 256 (r - g) / (r + g + b),  v = 256 (b - g) / (r + g + b)
 struct Signature {
-  int16_t uMin = 0, uMax = 0, vMin = 0, vMax = 0;
+  int16_t uMin = 0, uMax = 0, vMin = 0, vMax = 0;  // as seen in the taught box
+  uint8_t tolerance = 12;                          // widens the range on every side
   uint8_t minBrightness = 0;
   bool used = false;
 };

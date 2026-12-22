@@ -1,6 +1,7 @@
 #include "check.h"
 #include "image.h"
 #include "../lib/core/signatures.h"
+#include "../lib/core/tune.h"
 
 static const Rgb kHues[6] = {{200, 40, 45}, {230, 120, 30}, {215, 195, 45}, {50, 160, 70}, {40, 80, 190}, {120, 60, 170}};
 
@@ -61,5 +62,34 @@ TEST(rejects_noisy_dark_grey) {
   std::srand(6); Signature s;
   CHECK(teach(patch({52, 42, 42}, 14).view(), 5, 5, 50, 50, 12, s) == TeachResult::NotColorful);
   CHECK(teach(patch({60, 48, 50}, 16).view(), 5, 5, 50, 50, 12, s) == TeachResult::NotColorful);
+}
+TEST(dark_blue_ignores_near_black_noise) {
+  // Levels from a real scene: a navy box beside a black screen.
+  std::srand(7);
+  Signature sigs[7]; std::vector<uint8_t> t(kTableSize);
+  CHECK(teach(patch({22, 34, 110}, 10).view(), 5, 5, 50, 50, 12, sigs[0]) == TeachResult::Ok);
+  buildTable(sigs, t.data());
+  CHECK(matchPercent(patch({22, 34, 110}, 10), t, 1) >= 90);
+  CHECK(matchPercent(patch({10, 11, 20}, 9), t, 1) <= 2);
+}
+static BlobFinder finder;
+static Tuned tune(const Image& im, int x, int y, int w, int h) {
+  Signature s; std::vector<uint8_t> t(kTableSize);
+  CHECK(teach(im.view(), x, y, w, h, 12, s) == TeachResult::Ok);
+  return tuneTolerance(im.view(), x, y, w, h, s, t.data(), finder);
+}
+TEST(tolerance_stays_wide_when_nothing_else_matches) {
+  std::srand(8); Image im(316, 208, {140, 145, 138}); im.rect(100, 60, 60, 50, {200, 40, 45}, 8);
+  Tuned r = tune(im, 110, 70, 40, 30); CHECK_EQ(r.tolerance, 12); CHECK_EQ(r.elsewhere, 0);
+}
+TEST(tolerance_narrows_to_avoid_a_similar_background) {
+  std::srand(9); Image im(316, 208, {140, 145, 138});
+  im.rect(100, 60, 60, 50, {215, 195, 45}, 4); im.rect(220, 120, 60, 50, {220, 182, 55}, 4);  // yellow, and a slightly deeper yellow
+  Tuned r = tune(im, 110, 70, 40, 30); CHECK(r.tolerance < 12); CHECK_EQ(r.elsewhere, 0);
+}
+TEST(second_identical_object_is_reported_not_squeezed_out) {
+  std::srand(10); Image im(316, 208, {140, 145, 138});
+  im.rect(100, 60, 60, 50, {200, 40, 45}, 6); im.rect(220, 120, 60, 50, {200, 40, 45}, 6);
+  Tuned r = tune(im, 110, 70, 40, 30); CHECK_EQ(r.tolerance, 12); CHECK_EQ(r.elsewhere, 1);
 }
 int main() { return runTests(); }

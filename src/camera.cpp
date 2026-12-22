@@ -31,6 +31,11 @@ bool cameraBegin() {
   c.grab_mode = CAMERA_GRAB_LATEST;
   if (esp_camera_init(&c) != ESP_OK) return false;
   if (kClockDivider) cameraSetClockDivider(kClockDivider);  // other sensors keep the default
+  // Slightly darker and more saturated than normal: overexposure washes colours
+  // out, and pale ones are otherwise hard to tell from grey.
+  sensor_t* s = esp_camera_sensor_get();
+  s->set_ae_level(s, -1);
+  s->set_saturation(s, 2);
   return true;
 }
 
