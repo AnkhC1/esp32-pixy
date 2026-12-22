@@ -36,4 +36,18 @@ The colour-bar "mismatched rows" check was dropped. At the same / 4 setting it g
 
 - **Still scene:** the left-half average moved by at most 1 in any channel over 30 seconds.
 - **Paper over part of the view: inconclusive.** The left half fell by about 7, and by up to 25 while the paper moved. A shadow was seen, and the view could not be aimed, but automatic exposure would also darken the image. All three channels fell by nearly the same proportion, so colour balance held.
-- **Still to do:** repeat using the live view, which shows the sensor's own exposure and gain. Both numbers must stay fixed.
+- **Confirmed with the live view:** exposure 335 and gain 7 did not change with white paper over half the view.
+- Images at 20 fps showed no torn or shifted rows.
+
+## White balance: problem found
+
+With the exposure locked, a cream wall read R 180, G 147, B 203, a strong purple cast. The suspected cause is `set_whitebal(0)`: it may drop the automatic correction rather than hold it. Not yet confirmed.
+
+The replacement holds colour with the sensor's fixed gains (registers 0xC7 and 0xCC-0xCE), set to match either automatic white balance or white paper. Results of comparing the modes:
+
+| Mode | Whole view R / G / B | Looks right? |
+|---|---|---|
+| Automatic | | |
+| Old lock | | |
+| New lock | | |
+| New lock after white paper | | |

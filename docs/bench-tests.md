@@ -16,8 +16,9 @@ If the ESP32-CAM will not upload, hold the programmer's IO0 button, press reset,
 
 1. Run `pio run -e esp32cam_view -t upload -t monitor`. Press reset if nothing appears.
 2. Join the Wi-Fi network it prints, then open `http://192.168.4.1`. The network has no internet, so choose to stay connected if asked. On a phone, turn off mobile data if the page does not load.
-3. Point the camera at a normal scene and press **Lock exposure to this scene**.
-4. Hold white paper to the right of the dashed line. The exposure and gain numbers must not change.
+3. Point the camera at a normal scene. Press buttons 1, 2 and 3 in turn, taking a screenshot of each.
+4. Fill the dashed box with white paper, press 4, take the paper away, press 3, and take another screenshot.
+5. Whenever the exposure is locked, the exposure and gain numbers must not change.
 
 ## Test 2: talk to the robot (about 30 minutes)
 

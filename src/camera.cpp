@@ -43,19 +43,88 @@ FrameView cameraCrop(const camera_fb_t* fb) {
   return {fb->buf + top * stride + left * 2, kColorWidth, kColorHeight, stride};
 }
 
-void cameraLockExposure() {
-  sensor_t* s = esp_camera_sensor_get();
-  if (!s) return;
-  s->set_exposure_ctrl(s, 1);
-  s->set_gain_ctrl(s, 1);
-  s->set_whitebal(s, 1);
-  for (int i = 0; i < 30; ++i) {
+static ColorGains gains;
+static bool haveCard = false;
+
+ColorGains cameraGains() { return gains; }
+
+static void skipFrames(int n) {
+  while (n-- > 0) {
     camera_fb_t* fb = cameraGrab();
     if (fb) cameraRelease(fb);
   }
-  s->set_exposure_ctrl(s, 0);
-  s->set_gain_ctrl(s, 0);
-  s->set_whitebal(s, 0);
+}
+
+static ColorAverage look(int x, int y, int w, int h) {
+  ColorAverage a;
+  camera_fb_t* fb = cameraGrab();
+  if (!fb) return a;
+  a = averageColor(cameraCrop(fb), x, y, w, h);
+  cameraRelease(fb);
+  return a;
+}
+
+static void autoExposure(sensor_t* s, bool on) {
+  s->set_exposure_ctrl(s, on);
+  s->set_gain_ctrl(s, on);
+}
+
+// OV2640: bit 6 of 0xC7 swaps automatic white balance for the gains in 0xCC-0xCE.
+static void fixedGains(sensor_t* s, bool on) {
+  if (on) {
+    s->set_reg(s, 0xCC, 0xFF, gains.r);
+    s->set_reg(s, 0xCD, 0xFF, gains.g);
+    s->set_reg(s, 0xCE, 0xFF, gains.b);
+  }
+  s->set_reg(s, 0xC7, 0x40, on ? 0x40 : 0);
+}
+
+static void aimGains(sensor_t* s, float wantRG, float wantBG, int x, int y, int w, int h) {
+  gains = ColorGains();
+  for (int i = 0; i < 12; ++i) {
+    fixedGains(s, true);
+    skipFrames(3);  // a change takes a few frames to appear
+    gains = nextGains(gains, look(x, y, w, h), wantRG, wantBG);
+  }
+  fixedGains(s, true);
+}
+
+void cameraLock(CameraLock how) {
+  sensor_t* s = esp_camera_sensor_get();
+  if (!s) return;
+  const bool canFix = s->id.PID == OV2640_PID;
+  autoExposure(s, true);
+  s->set_whitebal(s, 1);
+  if (canFix) fixedGains(s, haveCard && how == CameraLock::Matched);
+  skipFrames(40);
+  if (how == CameraLock::Auto) return;
+
+  if (how == CameraLock::Matched && canFix && !haveCard) {
+    ColorAverage a = look(0, 0, kColorWidth, kColorHeight);
+    if (a.pixels > 1000) {
+      autoExposure(s, false);
+      aimGains(s, a.r / a.g, a.b / a.g, 0, 0, kColorWidth, kColorHeight);
+      autoExposure(s, true);  // the new gains change the brightness
+      skipFrames(20);
+    }
+  }
+  autoExposure(s, false);
+  if (how == CameraLock::FreezeAwb || !canFix) s->set_whitebal(s, 0);
+}
+
+bool cameraUseWhiteCard() {
+  sensor_t* s = esp_camera_sensor_get();
+  if (!s || s->id.PID != OV2640_PID) return false;
+  const int w = 80, h = 60, x = (kColorWidth - w) / 2, y = (kColorHeight - h) / 2;
+  gains = ColorGains();
+  fixedGains(s, true);
+  autoExposure(s, true);
+  skipFrames(30);
+  if (look(x, y, w, h).pixels < w * h / 2) { haveCard = false; return false; }  // too dark or washed out
+  autoExposure(s, false);
+  aimGains(s, 1, 1, x, y, w, h);
+  haveCard = true;
+  return true;
 }
 
 bool cameraSetClockDivider(int divider) {

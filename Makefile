@@ -5,8 +5,9 @@ DEPS := $(wildcard lib/core/*.h tests/*.h tests/shim/*.h)
 PIXY := third_party/pixy2/src/host/arduino/libraries/Pixy2
 
 .PHONY: test clean
-test: build/test_protocol build/test_official_library
+test: build/test_protocol build/test_white_balance build/test_official_library
 	./build/test_protocol
+	./build/test_white_balance
 	./build/test_official_library
 
 build/test_official_library: tests/test_official_library.cpp $(CORE) $(DEPS)
