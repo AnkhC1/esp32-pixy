@@ -33,9 +33,24 @@ static FakeCamera fake;
 void setup() {
   Serial.begin(115200);
   if (kLampPin >= 0) { pinMode(kLampPin, OUTPUT); digitalWrite(kLampPin, LOW); }
+  if (kStatusPin >= 0) pinMode(kStatusPin, OUTPUT);
   pixyUartBegin(fake, PIXY_BAUD);
   Serial.printf("\n%s: answering as a Pixy2 with fake data, RX %d, TX %d, %d baud\n", kBoardName, kPixyRx, kPixyTx, PIXY_BAUD);
 }
 
-void loop() { delay(1000); }
+// Status light. Slow blink: running, but nothing heard from the robot.
+// Fast blink: signals arrive but make no sense. Steady: answering requests.
+void loop() {
+  static uint32_t lastBytes = 0, lastReplies = 0;
+  const uint32_t bytes = pixyUartBytesIn(), replies = pixyUartReplies();
+  const bool heard = bytes != lastBytes, answered = replies != lastReplies;
+  lastBytes = bytes;
+  lastReplies = replies;
+  const int halfPeriod = heard ? 100 : 500;
+  for (int t = 0; t < 1000; t += halfPeriod) {
+    const bool on = answered || (t / halfPeriod) % 2 == 0;
+    if (kStatusPin >= 0) digitalWrite(kStatusPin, on ? LOW : HIGH);
+    delay(halfPeriod);
+  }
+}
 #endif

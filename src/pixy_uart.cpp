@@ -2,13 +2,22 @@
 #include <Arduino.h>
 #include "board_pins.h"
 
+static volatile uint32_t bytesIn = 0, replies = 0;
+
+uint32_t pixyUartBytesIn() { return bytesIn; }
+uint32_t pixyUartReplies() { return replies; }
+
 static void uartTask(void* arg) {
   static uint8_t reply[PixyProtocol::kMaxReply];
   PixyProtocol protocol(*static_cast<Device*>(arg));
   for (;;) {
     while (Serial1.available()) {
       size_t n = protocol.feed((uint8_t)Serial1.read(), reply, sizeof reply);
-      if (n) Serial1.write(reply, n);
+      bytesIn = bytesIn + 1;
+      if (n) {
+        Serial1.write(reply, n);
+        replies = replies + 1;
+      }
     }
     vTaskDelay(1);
   }

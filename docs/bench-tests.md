@@ -42,7 +42,7 @@ If the ESP32-CAM will not upload, hold the programmer's IO0 button, press reset,
 | TXS0108E | Connect to |
 |---|---|
 | VA | camera board 3V3 |
-| OE | VA (3.3 V). Without this the module stays off |
+| OE | camera board 3V3 as well (join it to VA). Without this the module stays off |
 | VB | R4 5V |
 | GND | R4 GND and camera GND |
 | B1 | R4 pin 1 (TX) |
@@ -62,6 +62,16 @@ The camera board's 5V still goes to R4 5V. Keep the signal wires under about 15 
 2. Leave it for 10 minutes. It should end with `PASSED`.
 3. Remove the camera's power. The R4 should keep printing problems rather than freeze. Restore power, and "good" should start rising again.
 4. Repeat at 115200 baud: change `PIXY_BAUD` in `platformio.ini` and `BAUD` in `r4_check.ino`, then upload both.
+
+### If the R4 says "No answer yet"
+The ESP32-CAM has no power light. Look at the small red LED on its back:
+
+| Red LED | Meaning | Check |
+|---|---|---|
+| Off | No power, or the wrong program | 5V and GND wires; load `esp32cam` again |
+| Slow blink, once a second | Running, but hears nothing | OE and VA, then R4 pin 1 to B1 and A1 to pin 13 |
+| Fast blink | Hears signals it cannot read | Both baud settings match; common GND |
+| Steady | Answering | Pin 14 to A2, and B2 to R4 pin 0 |
 
 ## What to send back
 The camera speed table, the final line of each 10-minute run, and whether step 3 recovered.
