@@ -19,12 +19,21 @@ Two runs of one round each, reading every pixel.
 | Clock | fps | Worst frame | Missed | Driver errors |
 |---|---|---|---|---|
 | / 4 (driver default) | 12.5 | 98 ms | 0 | none |
-| **/ 3 (chosen)** | **16.6** | 80 ms | 0 | none |
+| / 3 | 16.6 | 80 ms | 0 | none |
 | / 2 | 24.4 | 119 ms | 0 | `EV-VSYNC-OVF`: the driver could not keep up |
 | / 1 | no result | | | constant `EV-VSYNC-OVF` or `FB-SIZE: 149760 != 153600` (incomplete images) |
 
 The colour-bar "mismatched rows" check was dropped. At the same / 4 setting it gave 7.6% in one run and 33.4% in the next, so it was measuring something other than lost data, probably the scene showing through the bars. The driver's own error messages are the evidence used here. Images still need checking by eye once the setup page exists.
 
+## Chosen setting: 16 MHz, clock / 2
+
+| Setting | fps, three passes | Worst frame | Missed | Driver errors |
+|---|---|---|---|---|
+| 20 MHz, / 3 | 16.6, 16.7, 16.7 | 70 ms | 0 | none |
+| **16 MHz, / 2** | **20.0, 20.0, 20.0** | 61 ms | 0 | none |
+
 ## Exposure lock
 
-Not checked yet.
+- **Still scene:** the left-half average moved by at most 1 in any channel over 30 seconds.
+- **Paper over part of the view: inconclusive.** The left half fell by about 7, and by up to 25 while the paper moved. A shadow was seen, and the view could not be aimed, but automatic exposure would also darken the image. All three channels fell by nearly the same proportion, so colour balance held.
+- **Still to do:** repeat using the live view, which shows the sensor's own exposure and gain. Both numbers must stay fixed.

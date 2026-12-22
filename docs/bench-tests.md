@@ -6,11 +6,18 @@ You need [PlatformIO](https://platformio.org/install) (the VS Code extension or 
 
 1. Get the code: `git clone -b build-v1 https://github.com/AnkhC1/esp32-pixy && cd esp32-pixy`
 2. Connect the camera board by USB and run `pio run -e esp32cam_speed -t upload -t monitor`. For the S3 board use `esp32s3cam_speed`.
-3. Keep the camera still, facing something evenly lit. After about a minute it asks you to cover the **right** half of the view with white paper. Copy the output into `docs/results/camera-speed.md`.
+3. Keep the camera still. It measures speed, then checks for 60 seconds that colours hold steady. Copy the output into `docs/results/camera-speed.md`.
 
 If the monitor opens but stays blank, press the reset button on the board.
 
 If the ESP32-CAM will not upload, hold the programmer's IO0 button, press reset, then try again.
+
+## Live view
+
+1. Run `pio run -e esp32cam_view -t upload -t monitor`. Press reset if nothing appears.
+2. Join the Wi-Fi network it prints, then open `http://192.168.4.1`. The network has no internet, so choose to stay connected if asked. On a phone, turn off mobile data if the page does not load.
+3. Point the camera at a normal scene and press **Lock exposure to this scene**.
+4. Hold white paper to the right of the dashed line. The exposure and gain numbers must not change.
 
 ## Test 2: talk to the robot (about 30 minutes)
 

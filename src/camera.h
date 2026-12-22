@@ -12,3 +12,7 @@ void cameraLockExposure();  // blocks for about 30 frames
 // original ESP32, which caps it at 12.5 fps. Smaller dividers run faster, but
 // may corrupt images. Lock the exposure again after changing this.
 bool cameraSetClockDivider(int divider);
+
+// Reads the sensor's current exposure and gain, to prove the lock is holding.
+// OV2640 only; returns false on other sensors.
+bool cameraExposure(int& exposure, int& gain);

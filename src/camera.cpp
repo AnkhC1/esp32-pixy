@@ -20,7 +20,7 @@ bool cameraBegin() {
   c.pin_vsync = kCam.vsync;
   c.pin_href = kCam.href;
   c.pin_pclk = kCam.pclk;
-  c.xclk_freq_hz = 20000000;
+  c.xclk_freq_hz = kCameraMHz * 1000000;
   c.ledc_timer = LEDC_TIMER_0;
   c.ledc_channel = LEDC_CHANNEL_0;
   c.pixel_format = PIXFORMAT_RGB565;
@@ -63,4 +63,13 @@ bool cameraSetClockDivider(int divider) {
   if (!s || s->id.PID != OV2640_PID || divider < 1 || divider > 64) return false;
   // 0x100 selects the sensor register bank; 0x11 is CLKRC, low 6 bits = divider - 1.
   return s->set_reg(s, 0x111, 0x3F, divider - 1) >= 0;
+}
+
+bool cameraExposure(int& exposure, int& gain) {
+  sensor_t* s = esp_camera_sensor_get();
+  if (!s || s->id.PID != OV2640_PID) return false;
+  // The exposure is split over REG45 (high), AEC (middle) and REG04 (low).
+  exposure = (s->get_reg(s, 0x145, 0x3F) << 10) | (s->get_reg(s, 0x110, 0xFF) << 2) | s->get_reg(s, 0x104, 0x03);
+  gain = s->get_reg(s, 0x100, 0xFF);
+  return true;
 }

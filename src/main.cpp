@@ -1,5 +1,5 @@
 // Task 2: answer the Pixy2 library with fixed fake data. The camera is not used yet.
-#ifndef APP_CAMERA_SPEED
+#if !defined(APP_CAMERA_SPEED) && !defined(APP_CAMERA_VIEW)
 #include <Arduino.h>
 #include "board_pins.h"
 #include "pixy_uart.h"

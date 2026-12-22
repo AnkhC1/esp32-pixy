@@ -70,24 +70,14 @@ void setup() {
 }
 
 void loop() {
-  sensor_t* s = esp_camera_sensor_get();
   measureFor("Normal setting");
-#ifdef BOARD_ESP32CAM
-  // Halfway between the safe setting and the one that overran the driver.
-  s->set_xclk(s, LEDC_TIMER_0, 16);
-  cameraSetClockDivider(2);
-  measureFor("Trial setting: 16 MHz, clock / 2");
-  s->set_xclk(s, LEDC_TIMER_0, 20);
-  cameraSetClockDivider(kClockDivider);
-#endif
 
-  Serial.println("\nExposure test at the normal setting. Keep still for 30 seconds.");
+  Serial.println("\nExposure test at the normal setting. Keep still for 60 seconds.");
   cameraLockExposure();
   Rgb first = {}, now = {};
   leftColor(first);
   for (int t = 2; t <= 60; t += 2) {
     delay(2000);
-    if (t == 32) Serial.println("  NOW cover the RIGHT half of the view with white paper.");
     if (leftColor(now))
       Serial.printf("  %2d s  left half R %3d G %3d B %3d   change %+d %+d %+d\n", t, now.r, now.g, now.b,
                     now.r - first.r, now.g - first.g, now.b - first.b);
