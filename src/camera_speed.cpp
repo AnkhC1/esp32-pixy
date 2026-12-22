@@ -1,6 +1,7 @@
 // Task 1: how fast is the camera, and does locking the exposure hold?
 #ifdef APP_CAMERA_SPEED
 #include <Arduino.h>
+#include <initializer_list>
 #include "board_pins.h"
 #include "camera.h"
 
