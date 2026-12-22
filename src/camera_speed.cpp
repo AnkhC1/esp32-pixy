@@ -51,7 +51,7 @@ static Speed measure() {
 }
 
 static void measureFor(const char* name) {
-  cameraLock(CameraLock::Matched);
+  cameraLock();
   Serial.printf("\n%s\n", name);
   for (int i = 0; i < 3; ++i) {
     Speed s = measure();
@@ -73,7 +73,7 @@ void loop() {
   measureFor("Normal setting");
 
   Serial.println("\nExposure test at the normal setting. Keep still for 60 seconds.");
-  cameraLock(CameraLock::Matched);
+  cameraLock();
   Rgb first = {}, now = {};
   leftColor(first);
   for (int t = 2; t <= 60; t += 2) {

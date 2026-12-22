@@ -1,4 +1,4 @@
-#include "white_balance.h"
+#include "color_settle.h"
 #include <math.h>
 
 ColorAverage averageColor(const FrameView& f, int x0, int y0, int w, int h) {
@@ -20,14 +20,17 @@ ColorAverage averageColor(const FrameView& f, int x0, int y0, int w, int h) {
   return a;
 }
 
-ColorGains nextGains(ColorGains now, const ColorAverage& seen, float wantRG, float wantBG) {
-  if (!seen.pixels || seen.r < 1 || seen.g < 1 || seen.b < 1) return now;
-  // Brightness rises more slowly than gain, so push harder than the plain ratio.
-  const float push = 1.6f;
-  float r = now.r * powf(wantRG * seen.g / seen.r, push);
-  float g = now.g;
-  float b = now.b * powf(wantBG * seen.g / seen.b, push);
-  float low = fminf(r, fminf(g, b));
-  auto fit = [low](float v) { return (uint8_t)fminf(255.0f, roundf(v * 64.0f / low)); };
-  return {fit(r), fit(g), fit(b)};
+bool ColorSettle::add(const ColorAverage& a) {
+  if (a.pixels < 1000 || a.r < 1 || a.g < 1 || a.b < 1) {
+    count_ = steady_ = 0;
+    return false;
+  }
+  const float rg = a.r / a.g, bg = a.b / a.g;
+  const int slot = count_ % kSpan;
+  const bool same = count_ >= kSpan && fabsf(rg - rg_[slot]) < 0.015f && fabsf(bg - bg_[slot]) < 0.015f;
+  rg_[slot] = rg;
+  bg_[slot] = bg;
+  ++count_;
+  steady_ = same ? steady_ + 1 : 0;
+  return steady_ >= 4;
 }

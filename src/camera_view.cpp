@@ -10,30 +10,27 @@
 
 static WebServer server(80);
 static uint8_t* cropped;
-static ColorAverage whole, box;  // from the last image sent
+static ColorAverage whole;  // from the last image sent
 static constexpr size_t kCroppedBytes = kColorWidth * kColorHeight * 2;
 
 static const char kPage[] = R"HTML(<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Camera view</title>
 <style>body{font:16px system-ui,sans-serif;margin:16px;max-width:660px}
 .v{position:relative}.v img{width:100%;display:block;background:#ddd;aspect-ratio:316/208}
-.v i{position:absolute;left:37%;top:36%;width:26%;height:28%;border:2px dashed #000;outline:2px dashed #fff}
 button{font:inherit;padding:10px 14px;margin:4px 4px 4px 0;min-height:44px}</style>
-<h1>Camera view</h1><div class="v"><img id="im" alt="Live camera image"><i></i></div>
-<p id="m">Mode: new lock</p>
-<button data-h="auto">1. Automatic (not locked)</button><button data-h="old">2. Old lock</button><button data-h="new">3. New lock</button>
-<p>Optional: fill the dashed box with white paper, press the button below, take the paper away, then press 3 again.</p>
-<button data-h="card">4. Balance on white paper</button><p id="s">Connecting...</p>
+<h1>Camera view</h1><div class="v"><img id="im" alt="Live camera image"></div>
+<p id="m">Mode: locked at power-up</p>
+<button data-h="lock">Lock to this scene</button><button data-h="auto">Automatic (not locked)</button><p id="s">Connecting...</p>
 <script>
 const $=q=>document.querySelector(q),im=$('#im'),s=$('#s'),m=$('#m'),bs=[...document.querySelectorAll('button')];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));let next=null;
-bs.forEach(b=>b.onclick=()=>{next=b;bs.forEach(x=>x.disabled=true);m.textContent='Working, about 5 seconds. Keep the camera still.'});
+bs.forEach(b=>b.onclick=()=>{next=b;bs.forEach(x=>x.disabled=true);m.textContent='Working, up to 15 seconds. Keep the camera still.'});
 (async()=>{for(;;){try{
  if(next){const r=await fetch('/lock?how='+next.dataset.h,{method:'POST'});m.textContent=await r.text();next=null;bs.forEach(x=>x.disabled=false)}
  const r=await fetch('/frame.jpg',{cache:'no-store'});if(!r.ok)throw 0;
  const old=im.src;im.src=URL.createObjectURL(await r.blob());if(old)URL.revokeObjectURL(old);
  const t=await(await fetch('/state')).json();
- s.textContent=`Whole view R ${t.r} G ${t.g} B ${t.b}. Box R ${t.br} G ${t.bg} B ${t.bb}. Exposure ${t.exposure}, gain ${t.gain}. Colour gains ${t.gains}.`;
+ s.textContent=`Whole view R ${t.r} G ${t.g} B ${t.b}. Exposure ${t.exposure}, gain ${t.gain}.`;
  await wait(150)}catch(e){s.textContent='No image. Retrying...';await wait(1000)}}})();
 </script></html>)HTML";
 
@@ -45,7 +42,6 @@ static void sendFrame() {
   cameraRelease(fb);
   FrameView c = {cropped, kColorWidth, kColorHeight, kColorWidth * 2};
   whole = averageColor(c, 0, 0, c.width, c.height);
-  box = averageColor(c, 118, 74, 80, 60);
   uint8_t* jpg = nullptr;
   size_t size = 0;
   if (!fmt2jpg(cropped, kCroppedBytes, kColorWidth, kColorHeight, PIXFORMAT_RGB565, 80, &jpg, &size))
@@ -59,32 +55,23 @@ static void sendFrame() {
 static void sendState() {
   int exposure = -1, gain = -1;
   cameraExposure(exposure, gain);
-  ColorGains k = cameraGains();
-  char json[220];
-  snprintf(json, sizeof json,
-           "{\"r\":%d,\"g\":%d,\"b\":%d,\"br\":%d,\"bg\":%d,\"bb\":%d,\"exposure\":%d,\"gain\":%d,\"gains\":\"%d/%d/%d\"}",
-           (int)whole.r, (int)whole.g, (int)whole.b, (int)box.r, (int)box.g, (int)box.b, exposure, gain, k.r, k.g, k.b);
+  char json[120];
+  snprintf(json, sizeof json, "{\"r\":%d,\"g\":%d,\"b\":%d,\"exposure\":%d,\"gain\":%d}",
+           (int)whole.r, (int)whole.g, (int)whole.b, exposure, gain);
   server.send(200, "application/json", json);
 }
 
+static void lockAndDescribe(char* text, size_t size) {
+  float seconds = cameraLock();
+  if (seconds >= 0) snprintf(text, size, "Mode: locked. Colours settled in %.1f seconds.", seconds);
+  else snprintf(text, size, "Mode: locked, but colours were still changing after 15 seconds. Try again.");
+}
+
 static void doLock() {
-  String how = server.arg("how");
-  if (how == "auto") {
-    cameraLock(CameraLock::Auto);
-    server.send(200, "text/plain", "Mode: automatic (not locked)");
-  } else if (how == "old") {
-    cameraLock(CameraLock::FreezeAwb);
-    server.send(200, "text/plain", "Mode: old lock");
-  } else if (how == "new") {
-    cameraLock(CameraLock::Matched);
-    server.send(200, "text/plain", "Mode: new lock");
-  } else if (how == "card") {
-    server.send(200, "text/plain", cameraUseWhiteCard()
-        ? "Balanced. Take the paper away, then press 3."
-        : "Could not use the paper: too dark, too bright, or not supported by this sensor.");
-  } else {
-    server.send(400, "text/plain", "Unknown mode");
-  }
+  char text[100] = "Mode: automatic (not locked)";
+  if (server.arg("how") == "auto") cameraAuto();
+  else lockAndDescribe(text, sizeof text);
+  server.send(200, "text/plain", text);
 }
 
 static void halt(const char* why) {
@@ -98,7 +85,9 @@ void setup() {
   cropped = (uint8_t*)ps_malloc(kCroppedBytes);
   if (!cropped) halt("No PSRAM found: wrong board setting, or a board without it.");
   if (!cameraBegin()) halt("Camera did not start: check the ribbon cable and power.");
-  cameraLock(CameraLock::Matched);
+  char text[100];
+  lockAndDescribe(text, sizeof text);
+  Serial.println(text);
 
   uint64_t mac = ESP.getEfuseMac();
   char name[16], password[16];

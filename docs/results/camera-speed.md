@@ -39,15 +39,16 @@ The colour-bar "mismatched rows" check was dropped. At the same / 4 setting it g
 - **Confirmed with the live view:** exposure 335 and gain 7 did not change with white paper over half the view.
 - Images at 20 fps showed no torn or shifted rows.
 
-## White balance: problem found
+## White balance
 
-With the exposure locked, a cream wall read R 180, G 147, B 203, a strong purple cast. The suspected cause is `set_whitebal(0)`: it may drop the automatic correction rather than hold it. Not yet confirmed.
+An early test showed a strong purple cast: a cream wall read R 180, G 147, B 203. Comparing modes on the live view:
 
-The replacement holds colour with the sensor's fixed gains (registers 0xC7 and 0xCC-0xCE), set to match either automatic white balance or white paper. Results of comparing the modes:
-
-| Mode | Whole view R / G / B | Looks right? |
+| Mode | Whole view R / G / B | Result |
 |---|---|---|
-| Automatic | | |
-| Old lock | | |
-| New lock | | |
-| New lock after white paper | | |
+| Automatic | 129 / 134 / 129 | natural |
+| Automatic, then `set_whitebal(0)` | 128 / 133 / 129 | natural, so this does hold the correction |
+| Fixed gains matched to automatic | 45 / 189 / 0 | bright green: failed |
+| Fixed gains set from white paper | 135 / 111 / 159 | purple: failed |
+
+- Fixed gains (0xC7, 0xCC-0xCE) do not behave as simple multipliers, so that approach was removed.
+- **Likely cause of the first purple cast:** it locked after 30 frames, before white balance had finished. `cameraLock()` now waits until the colour ratios stop changing. This still needs confirming from a cold start.
