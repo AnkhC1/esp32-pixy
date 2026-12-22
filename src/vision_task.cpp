@@ -1,6 +1,7 @@
 #include "vision_task.h"
 #include <Arduino.h>
 #include <blobs.h>
+#include <line_finder.h>
 #include <tracker.h>
 #include "camera.h"
 
@@ -11,7 +12,8 @@ SemaphoreHandle_t mutex;     // guards everything in this group
 Results latest;
 Signature signatures[kSignatures];
 bool signaturesChanged = true;
-Mode mode = Mode::Color;
+Mode mode = Mode::Color, previewMode = Mode::Color;
+bool whiteLine = false, previewWhite = false, previewing = false;
 uint8_t* snapshotTo = nullptr;
 Results* snapshotResults = nullptr;
 bool lockWanted = false;
@@ -21,6 +23,7 @@ SemaphoreHandle_t snapshotDone, lockDone;
 uint8_t* table;
 BlobFinder finder;
 Tracker tracker;
+LineFinder lines;
 
 struct Guard {
   Guard() { xSemaphoreTake(mutex, portMAX_DELAY); }
@@ -35,6 +38,7 @@ void visionTask(void*) {
   for (;;) {
     bool lockNow, rebuild;
     Mode now;
+    bool white;
     static Signature sigs[kSignatures];
     {
       Guard g;
@@ -43,7 +47,8 @@ void visionTask(void*) {
       rebuild = signaturesChanged;
       signaturesChanged = false;
       if (rebuild) for (int i = 0; i < kSignatures; ++i) sigs[i] = signatures[i];
-      now = mode;
+      now = previewing ? previewMode : mode;
+      white = previewing ? previewWhite : whiteLine;
     }
     if (rebuild) { buildTable(sigs, table); tracker.reset(); }
     if (lockNow) {
@@ -51,7 +56,7 @@ void visionTask(void*) {
       { Guard g; lockSeconds = seconds; }
       xSemaphoreGive(lockDone);
     }
-    if (now != lastMode) { tracker.reset(); lastMode = now; }
+    if (now != lastMode) { tracker.reset(); lines.reset(); lastMode = now; }
 
     camera_fb_t* fb = cameraGrab();
     if (!fb) continue;  // results go stale, and the robot is told so
@@ -63,6 +68,8 @@ void visionTask(void*) {
     if (now == Mode::Color) {
       r.blockCount = finder.find(view, table, kMinArea, r.blocks, kMaxBlocks);
       tracker.update(r.blocks, r.blockCount);
+    } else {
+      r.hasLine = lines.find(view, white, r.line);
     }
     if (++windowFrames == 20) {
       const uint32_t t = millis();
@@ -77,7 +84,7 @@ void visionTask(void*) {
     Results* copyResults;
     {
       Guard g;
-      if (mode == now) latest = r;  // drop it if the mode changed meanwhile
+      if (now == (previewing ? previewMode : mode)) latest = r;  // drop it if the mode changed meanwhile
       copyTo = snapshotTo;
       copyResults = snapshotResults;
       snapshotTo = nullptr;
@@ -113,6 +120,25 @@ void visionSetMode(Mode m) {
   if (!mutex) return;
   Guard g;
   mode = m;
+}
+
+void visionSetWhiteLine(bool white) {
+  if (!mutex) return;
+  Guard g;
+  whiteLine = white;
+}
+
+void visionPreview(Mode m, bool white) {
+  Guard g;
+  previewing = true;
+  previewMode = m;
+  previewWhite = white;
+}
+
+void visionEndPreview() {
+  if (!mutex) return;
+  Guard g;
+  previewing = false;
 }
 
 void visionSetSignatures(const Signature (&sigs)[kSignatures]) {

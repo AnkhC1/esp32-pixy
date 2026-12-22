@@ -80,11 +80,25 @@ Do not use ducks yet. They are kept for the final test.
 7. Press reset. After it restarts, both colours should still work.
 8. Press **Done**, then read the frame rate in the serial monitor. Target: at least 15 fps.
 
-## Test 4: the robot reads real detections
+## Test 4: the robot reads real detections (about 15 minutes)
 
-1. Wire the camera to the R4 as in test 2.
-2. In the Arduino IDE, open **File > Examples > Pixy2 > ccc_i2c_uart**. Change its include and object to `Pixy2UART.h` and `Pixy2UART pixy;`.
-3. The serial monitor should list a block for each taught object, with `x` rising as the object moves right.
+1. Load the camera: `pio run -e esp32cam -t upload`. Teach a strong colour or two and press **Done**.
+2. Wire it to the R4 as in test 2.
+3. In the Arduino IDE, open **File > Examples > Pixy2 > ccc_i2c_uart**. Change the include to `Pixy2UART.h` and the object to `Pixy2UART pixy;`. Remove any I2C lines above them. Upload it.
+4. Open the serial monitor at the speed the sketch uses. It should list a block for each taught object. `x` rises from 0 to 315 as the object moves right, and `y` rises from 0 to 207 as it moves down.
+5. Pull the camera's 5V wire for 10 seconds, then reconnect it. The R4 should keep running, and blocks should return after about 20 seconds.
+
+## Test 5: find a line (about 10 minutes)
+
+You need dark tape on a light floor or paper, 1 to 2 cm wide.
+
+1. With the camera on USB, open the setup page and press **Dark line**.
+2. Hold the camera about 15 cm up, tilted down, so the tape runs from the bottom of the picture upwards. A blue line should cover the tape, with a dot at the far end.
+3. Move sideways and tilt. The blue line should stay on the tape.
+4. Try a gentle curve, a shadow across the tape, and plain floor. Plain floor should say **No line**.
+5. Press **Done** and note the fps in the serial monitor. It returns to colour mode until the robot asks for lines.
+
+`examples/line_follow` drives a robot from this. Fill in its two motor functions first.
 
 ## What to send back
 The numbers each test asks for, plus anything that did not behave as described.

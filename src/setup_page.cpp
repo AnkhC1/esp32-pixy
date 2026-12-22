@@ -55,7 +55,12 @@ void sendState() {
     snprintf(part, sizeof part, "%s%u", i ? "," : "", sigs[i].tolerance);
     out += part;
   }
-  out += "]}";
+  out += "]";
+  if (shown.hasLine) {
+    snprintf(part, sizeof part, ",\"line\":[%u,%u,%u,%u]", shown.line.x0, shown.line.y0, shown.line.x1, shown.line.y1);
+    out += part;
+  }
+  out += "}";
   server.send(200, "application/json", out);
 }
 
@@ -90,6 +95,13 @@ void doTeach() {
   }
 }
 
+void doView() {
+  const int view = number("view");  // 0 colours, 1 dark line, 2 light line
+  if (view == 0) visionEndPreview();
+  else visionPreview(Mode::Line, view == 2);
+  text(200, view == 0 ? "Showing colours." : "Looking for a line. It should run from the bottom of the picture upwards.");
+}
+
 void doTolerance() {
   const int sig = number("sig");
   if (sig < 1 || sig > kSignatures || !sigs[sig - 1].used) return text(400, "Teach this colour first.");
@@ -113,6 +125,7 @@ void doLock() {
 }
 
 void stop() {
+  visionEndPreview();
   server.stop();
   WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_OFF);
@@ -139,6 +152,7 @@ void setupPageBegin(const Signature (&saved)[kSignatures]) {
   server.on("/frame.jpg", HTTP_GET, sendFrame);
   server.on("/state", HTTP_GET, sendState);
   server.on("/teach", HTTP_POST, doTeach);
+  server.on("/view", HTTP_POST, doView);
   server.on("/tolerance", HTTP_POST, doTolerance);
   server.on("/clear", HTTP_POST, doClear);
   server.on("/lock", HTTP_POST, doLock);
@@ -155,7 +169,11 @@ void setupPageBegin(const Signature (&saved)[kSignatures]) {
 void setupPageUpdate() {
   if (!running) return;
   server.handleClient();
-  if (WiFi.softAPgetStationNum() > 0) busyMs = millis();
+  static bool someone = false;
+  const bool now = WiFi.softAPgetStationNum() > 0;
+  if (now) busyMs = millis();
+  if (someone && !now) visionEndPreview();  // they left with a line view open
+  someone = now;
   if (stopSoon) {
     delay(500);  // let the reply reach the page
     stop();

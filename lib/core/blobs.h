@@ -3,7 +3,8 @@
 #include "frame.h"
 #include "results.h"
 
-// Finds connected areas of taught colours, largest first. Needs a fixed amount
+// Finds areas of taught colours, largest first. Pieces of the same colour within
+// a few pixels of each other count as one. Needs a fixed amount
 // of memory however noisy the image is, because finished blobs are recycled.
 class BlobFinder {
  public:
@@ -18,11 +19,13 @@ class BlobFinder {
   struct Found { int32_t pixels; int16_t x0, x1, y0, y1; uint8_t sig; };
 
   int root(int i) const { while (areas_[i].parent != i) i = areas_[i].parent; return i; }
-  void keep(const Area& a, int minArea, int max);
+  void keep(const Area& a, int minArea);
+  void joinNearby();
 
   Run runs_[2][kMaxRuns];
   Area areas_[kMaxAreas];
   int16_t free_[kMaxAreas], merged_[kMaxAreas];
-  Found found_[kMaxBlocks];
+  static constexpr int kMaxFound = 3 * kMaxBlocks;  // before pieces are joined
+  Found found_[kMaxFound];
   int foundCount_ = 0;
 };

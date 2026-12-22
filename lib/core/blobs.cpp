@@ -1,14 +1,40 @@
 #include "blobs.h"
 #include "signatures.h"
 
-void BlobFinder::keep(const Area& a, int minArea, int max) {
+void BlobFinder::keep(const Area& a, int minArea) {
   if (a.pixels < minArea) return;
   int at = foundCount_;
   while (at > 0 && found_[at - 1].pixels < a.pixels) --at;
-  if (at >= max) return;
-  if (foundCount_ < max) ++foundCount_;
+  if (at >= kMaxFound) return;
+  if (foundCount_ < kMaxFound) ++foundCount_;
   for (int i = foundCount_ - 1; i > at; --i) found_[i] = found_[i - 1];
   found_[at] = {a.pixels, a.x0, a.x1, a.y0, a.y1, a.sig};
+}
+
+// Shadows, stripes and highlights split one object into pieces.
+void BlobFinder::joinNearby() {
+  constexpr int kGap = 4;  // pixels between boxes
+  for (int i = 0; i < foundCount_; ++i) {
+    for (int j = i + 1; j < foundCount_; ++j) {
+      Found& a = found_[i];
+      const Found& b = found_[j];
+      if (a.sig != b.sig || b.x0 > a.x1 + kGap || a.x0 > b.x1 + kGap || b.y0 > a.y1 + kGap || a.y0 > b.y1 + kGap) continue;
+      a.pixels += b.pixels;
+      if (b.x0 < a.x0) a.x0 = b.x0;
+      if (b.x1 > a.x1) a.x1 = b.x1;
+      if (b.y0 < a.y0) a.y0 = b.y0;
+      if (b.y1 > a.y1) a.y1 = b.y1;
+      found_[j] = found_[--foundCount_];
+      i = -1;  // the box grew, so start again
+      break;
+    }
+  }
+  for (int i = 1; i < foundCount_; ++i) {
+    const Found f = found_[i];
+    int at = i;
+    for (; at > 0 && found_[at - 1].pixels < f.pixels; --at) found_[at] = found_[at - 1];
+    found_[at] = f;
+  }
 }
 
 int BlobFinder::find(const FrameView& f, const uint8_t* table, int minArea, Block* out, int max) {
@@ -29,7 +55,7 @@ int BlobFinder::find(const FrameView& f, const uint8_t* table, int minArea, Bloc
       const int r = root(above[i].area);
       Area& a = areas_[r];
       if (a.lastRow == y) continue;
-      keep(a, minArea, max);
+      keep(a, minArea);
       a.lastRow = y;  // several runs can share one area
       free_[freeCount++] = r;
     }
@@ -89,6 +115,8 @@ int BlobFinder::find(const FrameView& f, const uint8_t* table, int minArea, Bloc
     aboveCount = count;
   }
   close(f.height);
+  joinNearby();
+  if (foundCount_ > max) foundCount_ = max;
 
   for (int i = 0; i < foundCount_; ++i) {
     const Found& a = found_[i];

@@ -1,4 +1,4 @@
-// The camera: finds taught colours and reports them as a Pixy2 would.
+// The camera: finds taught colours or a line, and reports them as a Pixy2 would.
 #if !defined(APP_CAMERA_SPEED) && !defined(APP_FAKE_CAMERA)
 #include <Arduino.h>
 #include "board_pins.h"
@@ -12,7 +12,7 @@ class Camera : public Device {
  public:
   const Results& results() override { copy_ = visionLatest(); return copy_; }
   void setMode(Mode m) override { visionSetMode(m); }
-  void setWhiteLine(bool) override {}  // line mode is not built yet
+  void setWhiteLine(bool white) override { visionSetWhiteLine(white); }
   void setLamp(bool on) override { if (kLampPin >= 0) digitalWrite(kLampPin, on); }
   uint32_t nowMs() override { return millis(); }
 
@@ -47,7 +47,8 @@ void loop() {
   if (millis() - printedMs > 5000) {
     printedMs = millis();
     const Results r = visionLatest();
-    Serial.printf("%u fps, %u found\n", r.fps, r.blockCount);
+    if (r.mode == Mode::Color) Serial.printf("%u fps, %u found\n", r.fps, r.blockCount);
+    else Serial.printf("%u fps, %s\n", r.fps, r.hasLine ? "line found" : "no line");
   }
   delay(2);
 }

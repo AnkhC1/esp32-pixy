@@ -23,6 +23,16 @@ TEST(joined_shapes_are_one_blob) {
   Image w(316, 208); for (int i = 0; i < 5; ++i) w.rect(20 + i * 20, 30 + (i % 2) * 5, 6, 50, kRed); w.rect(20, 80, 86, 6, kRed);
   o = find(w); CHECK_EQ(o.n, 1); CHECK_EQ(o.b[0].width, 86);
 }
+TEST(nearby_pieces_join) {
+  Image im(316, 208); im.rect(50, 50, 30, 20, kRed); im.rect(50, 73, 30, 20, kRed); im.rect(83, 60, 20, 20, kRed);  // 3 px gaps
+  Out o = find(im); CHECK_EQ(o.n, 1); CHECK_EQ(o.b[0].width, 53); CHECK_EQ(o.b[0].height, 43); CHECK_EQ(o.b[0].x, 76);
+  Image far(316, 208); far.rect(50, 50, 30, 20, kRed); far.rect(90, 50, 30, 20, kRed); CHECK_EQ(find(far).n, 2);  // 10 px apart
+  Image mix(316, 208); mix.rect(50, 50, 30, 20, kRed); mix.rect(82, 50, 30, 20, kBlue); CHECK_EQ(find(mix).n, 2);
+}
+TEST(joined_pieces_are_ranked_by_total) {
+  Image im(316, 208); im.rect(10, 10, 30, 30, kRed); im.rect(200, 50, 25, 25, kRed); im.rect(200, 78, 25, 25, kRed);
+  Out o = find(im); CHECK_EQ(o.n, 2); CHECK_EQ(o.b[0].height, 53);
+}
 TEST(touching_different_colors_are_two) {
   Image im(316, 208); im.rect(50, 50, 30, 30, kRed); im.rect(80, 50, 20, 30, kBlue); Out o = find(im);
   CHECK_EQ(o.n, 2); CHECK_EQ(o.b[0].signature, 1); CHECK_EQ(o.b[1].signature, 2); CHECK_EQ(o.b[1].width, 20);
