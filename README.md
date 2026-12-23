@@ -2,7 +2,7 @@
 
 A low-cost stand-in for the Pixy2 camera, built on an ESP32 camera board. It finds taught colours and follows lines on the board itself, and answers in the Pixy2's serial protocol, so robots use the official Pixy2 Arduino library.
 
-**Status:** early build. The robot link passed 10 minutes on real hardware with no errors. Colour detection runs on the camera at 20 fps and works best with strong colours. Line following is written and passes computer tests, but has not run on the camera yet.
+**Status:** working prototype. Colour detection at 20 fps, line finding, and the link to an UNO R4 have all run on real hardware. Driving a robot along a line and testing on varied objects are still to do.
 
 Run the computer tests with `make test`. Hardware tests are in [docs/bench-tests.md](docs/bench-tests.md).
 
@@ -17,5 +17,6 @@ The Pixy2 library also contains drivers that only build on older AVR boards. For
 
 The robot board needs a `Serial1` port. The UNO R4 WiFi has one on pins 0 and 1; the older UNO R3 does not.
 
+- **[Quick start](docs/quick-start.md)** and [wiring](docs/wiring.md)
 - [Design](docs/superpowers/specs/2026-12-22-esp32-pixy-design.md)
 - [Build plan](docs/superpowers/plans/2026-12-22-esp32-pixy.md)
