@@ -33,6 +33,7 @@ Pixy2UART pixy;
 void setup() {
   Serial.begin(115200);
   while (pixy.init() < 0) delay(500);   // the camera needs time to start
+  pixy.changeProg("color");             // in case the last sketch followed a line
 }
 
 void loop() {
@@ -45,9 +46,13 @@ void loop() {
 }
 ```
 
-Blocks are sorted largest first. To follow a line, start from `examples/line_follow`.
+Blocks are sorted largest first. `getBlocks()` waits for the next picture, so the loop runs about 20 times a second. It also clears the old list, so copy any value you want to keep into your own variable.
 
-**Already have Pixy2 code?** Change `#include <Pixy2.h>` to `#include <Pixy2UART.h>`, and `Pixy2 pixy;` to `Pixy2UART pixy;`. Distances and steering will need adjusting, because the lens is different.
+**Examples**, for the SnappyXO Motor Shield (install **SnappyXOShield** 0.4.0 or later from the Library Manager):
+- `examples/follow_object` drives to an object and stops when its box is tall enough.
+- `examples/line_follow` follows a line. A narrow shadow, such as a table leg's, can look like a line.
+
+**Already have Pixy2 code?** Change `#include <Pixy2.h>` to `#include <Pixy2UART.h>`, and `Pixy2 pixy;` to `Pixy2UART pixy;`. If your sketch does not call `changeProg`, add `pixy.changeProg("color");` after `init()`. Uploading a sketch does not restart the camera, so it stays in the mode the last sketch chose. Distances and steering will need adjusting, because the lens is different.
 
 **Not supported:** junctions, barcodes, colour codes, pan/tilt and raw video.
 

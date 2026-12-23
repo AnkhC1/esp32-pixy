@@ -84,7 +84,8 @@ void visionTask(void*) {
     Results* copyResults;
     {
       Guard g;
-      if (now == (previewing ? previewMode : mode)) latest = r;  // drop it if the mode changed meanwhile
+      // Only what the robot asked for. Checked now, because it may have just changed.
+      if (now == mode && (now == Mode::Color || white == whiteLine)) latest = r;
       copyTo = snapshotTo;
       copyResults = snapshotResults;
       snapshotTo = nullptr;

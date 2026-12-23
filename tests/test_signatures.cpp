@@ -87,6 +87,14 @@ TEST(tolerance_narrows_to_avoid_a_similar_background) {
   im.rect(100, 60, 60, 50, {215, 195, 45}, 4); im.rect(220, 120, 60, 50, {220, 182, 55}, 4);  // yellow, and a slightly deeper yellow
   Tuned r = tune(im, 110, 70, 40, 30); CHECK(r.tolerance < 12); CHECK_EQ(r.elsewhere, 0);
 }
+TEST(tolerance_narrows_when_the_object_melts_into_its_background) {
+  std::srand(11); Image im(316, 208, {220, 182, 55}); im.rect(100, 60, 60, 50, {215, 195, 45}, 2);
+  Tuned r = tune(im, 110, 70, 40, 30); CHECK(r.tolerance < 12); CHECK_EQ(r.elsewhere, 0); CHECK(!r.spreads);
+}
+TEST(warns_when_it_cannot_be_separated) {
+  std::srand(12); Image im(316, 208, {200, 40, 45}); im.rect(0, 0, 316, 208, {200, 40, 45}, 6);
+  CHECK(tune(im, 110, 70, 40, 30).spreads);
+}
 TEST(second_identical_object_is_reported_not_squeezed_out) {
   std::srand(10); Image im(316, 208, {140, 145, 138});
   im.rect(100, 60, 60, 50, {200, 40, 45}, 6); im.rect(220, 120, 60, 50, {200, 40, 45}, 6);

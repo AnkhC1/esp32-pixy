@@ -4,7 +4,7 @@ You need [PlatformIO](https://platformio.org/install) (the VS Code extension or 
 
 ## Test 1: camera speed (about 10 minutes)
 
-1. Get the code: `git clone -b build-v1 https://github.com/AnkhC1/esp32-pixy && cd esp32-pixy`
+1. Get the code: `git clone https://github.com/AnkhC1/esp32-pixy && cd esp32-pixy`
 2. Connect the camera board by USB and run `pio run -e esp32cam_speed -t upload -t monitor`. For the S3 board use `esp32s3cam_speed`.
 3. Keep the camera still. It measures speed, then checks for 60 seconds that colours hold steady. Copy the output into `docs/results/camera-speed.md`.
 
@@ -98,7 +98,7 @@ You need dark tape on a light floor or paper, 1 to 2 cm wide.
 4. Try a gentle curve, a shadow across the tape, and plain floor. Plain floor should say **No line**.
 5. Press **Done** and note the fps in the serial monitor. It returns to colour mode until the robot asks for lines.
 
-`examples/line_follow` drives a robot from this. Fill in its two motor functions first.
+`examples/line_follow` drives a robot from this.
 
 ## What to send back
 The numbers each test asks for, plus anything that did not behave as described.

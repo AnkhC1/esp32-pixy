@@ -63,6 +63,21 @@ TEST(keeps_following_the_first_of_two) {
     index = v.index;
   }
 }
+TEST(glare_at_the_bottom_does_not_switch_lines) {
+  auto both = [](bool glare) {
+    Image im = drawn([](int y) { return 156 + (208 - y) * .3; }); im.rect(270, 0, 20, 208, kTape, 8);
+    if (glare) im.rect(130, 192, 60, 16, kFloor, 8);
+    return im;
+  };
+  LineFinder f; LineVector v; CHECK(f.find(both(false).view(), false, v)); CHECK(near(v.x0, 38.5, 1.5)); int index = v.index;
+  CHECK(f.find(both(true).view(), false, v)); CHECK(near(v.x0, 40, 2)); CHECK_EQ(v.index, index);
+}
+TEST(waits_before_taking_a_different_line) {
+  LineFinder f; LineVector v; CHECK(f.find(drawn([](int) { return 80; }).view(), false, v)); int index = v.index;
+  Image other = drawn([](int) { return 250; }); int misses = 0;
+  while (misses < 20 && !f.find(other.view(), false, v)) ++misses;
+  CHECK(misses >= 3 && misses <= 6); CHECK(v.index != index); CHECK(near(v.x0, 62, 1));
+}
 TEST(finds_a_new_line_after_losing_one) {
   LineFinder f; LineVector v; CHECK(f.find(drawn([](int) { return 60; }).view(), false, v)); int old = v.index;
   Image none(316, 208, kFloor); for (int i = 0; i < 10; ++i) CHECK(!f.find(none.view(), false, v));

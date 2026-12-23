@@ -58,6 +58,11 @@ TEST(unplugged_camera_returns_and_recovers) {
   rig.s.unplugged = false;
   CHECK_EQ(pixy.ccc.getBlocks(), 2);
 }
+TEST(color_sketch_after_a_line_sketch) {
+  Rig rig; { Pixy2UART pixy; pixy.init(); pixy.changeProg("line"); }
+  Pixy2UART pixy; CHECK_EQ(pixy.init(), 0);  // a new sketch, but the camera did not restart
+  CHECK_EQ(pixy.changeProg("color"), 0); CHECK_EQ(pixy.frameWidth, 316); CHECK_EQ(pixy.ccc.getBlocks(), 2);
+}
 TEST(unsupported_calls_return) {
   Rig rig; Pixy2UART pixy; pixy.init();
   CHECK(pixy.changeProg("video") < 0);

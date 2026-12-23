@@ -60,6 +60,6 @@ const r=await fetch('/frame.jpg',{cache:'no-store'});if(!r.ok)throw 0;const u=UR
 const t=await(await fetch('/state')).json();
 await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=u});URL.revokeObjectURL(u);
 if(!ready){ready=true;m.textContent='Ready.'}
-st=t;show();draw();$('#s').textContent=`${t.fps} images per second. ${t.mode==='line'?(t.line?'Line found.':'No line.'):t.blocks.length+' found.'}`;
+st=t;show();draw();if(view&&t.mode!=='line'&&!job)job='/view?view='+view;$('#s').textContent=`${t.fps} images per second. ${t.mode==='line'?(t.line?'Line found.':'No line.'):t.blocks.length+' found.'}`;
 await wait(100)}catch(e){if(!job)m.textContent=ready?'Lost the camera. Retrying...':'Waiting for the camera. This can take 15 seconds.';if(ready&&view&&!job)job='/view?view='+view;await wait(1000)}}})();
 </script></html>)HTML";

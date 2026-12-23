@@ -1,9 +1,12 @@
-// Follows a line using the official Pixy2 library. Fill in the two motor
-// functions for your robot, then adjust SPEED and STEER.
+// Follows a line. Start slowly, then adjust SPEED and STEER.
+// Needs the Pixy2 library and SnappyXOShield 0.4.0 or later.
 #include <Pixy2UART.h>
+#include <SnappyXOShield.h>
 
-const int SPEED = 60;                    // forward speed, 0 to 100
-const float STEER = 1.2;                 // higher turns harder
+SnappyXOShield shield(SnappyXOShield::V3);  // V2 for the older shield
+
+const int SPEED = 110;                   // 0 to 255
+const float STEER = 3.0;                 // higher turns harder
 const unsigned long LOST_AFTER_MS = 500;
 const bool LIGHT_LINE = false;           // true for a light line on a dark floor
 
@@ -11,18 +14,9 @@ Pixy2UART pixy;
 unsigned long lastSeenMs = 0;
 bool ready = false;
 
-// left and right run from -100 (full reverse) to 100 (full forward).
-void drive(int left, int right) {
-  // TODO: set your motor pins here.
-}
-
-void stopMotors() {
-  // TODO: stop both motors here.
-}
-
 void setup() {
+  shield.begin();
   Serial.begin(115200);
-  stopMotors();
 }
 
 // Also runs again if the camera restarts, because it wakes up in colour mode.
@@ -33,7 +27,7 @@ bool startLineMode() {
 
 void loop() {
   if (!ready) {
-    stopMotors();
+    shield.stop();
     ready = startLineMode();
     lastSeenMs = millis();
     if (!ready) Serial.println("Waiting for the camera");
@@ -45,12 +39,11 @@ void loop() {
     lastSeenMs = millis();
     // Steer towards the far end of the line.
     int error = (int)pixy.line.vectors->m_x1 - (int)pixy.frameWidth / 2;
-    int turn = (int)(error * STEER);
-    drive(constrain(SPEED + turn, -100, 100), constrain(SPEED - turn, -100, 100));
+    shield.drive(SPEED, (int)(error * STEER), false, false);  // positive turns right
     Serial.print("error ");
     Serial.println(error);
   } else if (millis() - lastSeenMs > LOST_AFTER_MS) {
-    stopMotors();
+    shield.stop();
     if (result < 0) ready = false;
   }
 }

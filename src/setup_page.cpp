@@ -11,12 +11,13 @@
 namespace {
 constexpr size_t kImageBytes = kColorWidth * kColorHeight * 2;
 constexpr uint32_t kIdleMs = 60000;
+constexpr uint32_t kPreviewMs = 3000;  // a preview ends this long after the last picture
 
 WebServer server(80);
 uint8_t* image = nullptr;  // the last picture sent, which is the one being taught from
 Results shown;             // what was found in that picture
 bool haveImage = false, running = false, stopSoon = false;
-uint32_t busyMs = 0;
+uint32_t busyMs = 0, viewedMs = 0;
 Signature sigs[kSignatures];
 uint8_t* scratch = nullptr;  // colour table for trying out tolerances
 BlobFinder finder;
@@ -24,6 +25,7 @@ BlobFinder finder;
 void text(int code, const char* words) { server.send(code, "text/plain", words); }
 
 void sendFrame() {
+  viewedMs = millis();
   haveImage = visionSnapshot(image, shown);
   if (!haveImage) return text(503, "No image yet");
   uint8_t* jpg = nullptr;
@@ -81,6 +83,9 @@ void doTeach() {
     case TeachResult::Ok: {
       const Tuned t = tuneTolerance(view, x, y, w, h, s, scratch, finder);
       s.tolerance = t.tolerance;
+      if (t.spreads)
+        return saveAndUse("Learned and saved, but it is hard to tell apart from what is around it. "
+                          "Use a plainer background or a stronger colour.");
       if (t.elsewhere == 0) return saveAndUse("Colour learned and saved.");
       char words[180];
       snprintf(words, sizeof words, "Learned and saved, but it also matches %d other place%s in the picture. "
@@ -97,8 +102,8 @@ void doTeach() {
 
 void doView() {
   const int view = number("view");  // 0 colours, 1 dark line, 2 light line
-  if (view == 0) visionEndPreview();
-  else visionPreview(Mode::Line, view == 2);
+  visionPreview(view == 0 ? Mode::Color : Mode::Line, view == 2);
+  viewedMs = millis();
   text(200, view == 0 ? "Showing colours." : "Looking for a line. It should run from the bottom of the picture upwards.");
 }
 
@@ -119,6 +124,7 @@ void doClear() {
 void doLock() {
   char words[120];
   const float seconds = visionLock();
+  viewedMs = millis();
   if (seconds >= 0) snprintf(words, sizeof words, "Locked. Colours settled in %.1f seconds.", seconds);
   else snprintf(words, sizeof words, "Locked, but the colours were still changing. Try again.");
   text(200, words);
@@ -146,9 +152,14 @@ void setupPageBegin(const Signature (&saved)[kSignatures]) {
   snprintf(name, sizeof name, "PixyESP-%02X%02X", a, b);
   snprintf(password, sizeof password, "pixy-%02X%02X", a, b);
   WiFi.mode(WIFI_AP);
-  if (!WiFi.softAP(name, password)) { Serial.println("Could not start Wi-Fi."); return; }
+  // Spread a room full of boards over the three channels that do not overlap.
+  const int channels[] = {1, 6, 11};
+  if (!WiFi.softAP(name, password, channels[b % 3])) { Serial.println("Could not start Wi-Fi."); return; }
 
-  server.on("/", HTTP_GET, [] { server.send(200, "text/html", kPage); });
+  server.on("/", HTTP_GET, [] {
+    visionEndPreview();  // a fresh page starts without one
+    server.send(200, "text/html", kPage);
+  });
   server.on("/frame.jpg", HTTP_GET, sendFrame);
   server.on("/state", HTTP_GET, sendState);
   server.on("/teach", HTTP_POST, doTeach);
@@ -169,11 +180,8 @@ void setupPageBegin(const Signature (&saved)[kSignatures]) {
 void setupPageUpdate() {
   if (!running) return;
   server.handleClient();
-  static bool someone = false;
-  const bool now = WiFi.softAPgetStationNum() > 0;
-  if (now) busyMs = millis();
-  if (someone && !now) visionEndPreview();  // they left with a line view open
-  someone = now;
+  if (WiFi.softAPgetStationNum() > 0) busyMs = millis();
+  if (millis() - viewedMs > kPreviewMs) visionEndPreview();  // the page was closed
   if (stopSoon) {
     delay(500);  // let the reply reach the page
     stop();

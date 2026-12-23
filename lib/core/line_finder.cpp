@@ -1,6 +1,5 @@
 #include "line_finder.h"
 #include <math.h>
-#include <stdlib.h>
 
 namespace {
 constexpr int kContrast = 30;   // how much darker than the floor, 0-255
@@ -38,6 +37,47 @@ int LineFinder::spotsInRow(int y, Spot* out) const {
   return count;
 }
 
+// Climbs from one spot. Fills `out` if it finds enough of a line.
+bool LineFinder::trace(int y0, int spot, LineVector& out) {
+  // Climb row by row to the spot nearest where the line is heading.
+  float x = spots_[y0][spot].x, slope = 0;
+  int rows = 1, top = y0;
+  float sy = y0, sx = x, syy = (float)y0 * y0, sxy = y0 * x;
+  for (int y = y0 - 1; y >= 0 && top - y <= kMaxGap + 1; --y) {
+    const int step = top - y;
+    int best = -1;
+    float bestOff = 1e9f;
+    for (int i = 0; i < counts_[y]; ++i) {
+      const float sx1 = spots_[y][i].x;
+      if (fabsf(sx1 - x) > kMaxStep * step) continue;
+      const float off = fabsf(sx1 - (x + slope * step));
+      if (off < bestOff) { bestOff = off; best = i; }
+    }
+    if (best < 0) continue;
+    const float next = spots_[y][best].x;
+    slope = slope * 0.7f + (next - x) / step * 0.3f;
+    x = next;
+    top = y;
+    ++rows;
+    sy += y; sx += x; syy += (float)y * y; sxy += y * x;
+  }
+  if (rows < kMinRows) return false;
+
+  const float d = rows * syy - sy * sy;
+  const float a = (rows * sxy - sy * sx) / d, b = (sx - a * sy) / rows;
+  auto at = [&](int y) {
+    const float v = roundf(a * y + b);
+    return (uint8_t)(v < 0 ? 0 : v > kLineWidth - 1 ? kLineWidth - 1 : v);
+  };
+  if (lastX_ < 0) ++index_;
+  lastX_ = at(y0);
+  lastY_ = y0;
+  lastSlope_ = a;
+  lostFor_ = 0;
+  out = {(uint8_t)lastX_, (uint8_t)y0, at(top), (uint8_t)top, index_, 0};
+  return true;
+}
+
 bool LineFinder::find(const FrameView& f, bool whiteLine, LineVector& out) {
   if (f.width < kColorWidth || f.height < kColorHeight) return false;
   for (int gy = 0; gy < kLineHeight; ++gy) {
@@ -58,54 +98,20 @@ bool LineFinder::find(const FrameView& f, bool whiteLine, LineVector& out) {
     counts_[gy] = spotsInRow(gy, spots_[gy]);
   }
 
-  const int hope = lastX_ >= 0 ? lastX_ : kLineWidth / 2;
-  // Try each possible near end, lowest row first, then closest to the last line.
+  // Try each possible near end, lowest row first, then closest to where the line
+  // should be. While following a line, ignore spots that are not on it.
   for (int y0 = kLineHeight - 1; y0 >= kLineHeight - kStartRows; --y0) {
+    const float hope = lastX_ >= 0 ? lastX_ + lastSlope_ * (y0 - lastY_) : kLineWidth / 2;
     uint32_t tried = 0;
     for (int n = 0; n < counts_[y0]; ++n) {
       int pick = -1;
       for (int i = 0; i < counts_[y0]; ++i) {
         if (tried & (1u << i)) continue;
-        if (pick < 0 || abs(spots_[y0][i].x - hope) < abs(spots_[y0][pick].x - hope)) pick = i;
+        if (pick < 0 || fabsf(spots_[y0][i].x - hope) < fabsf(spots_[y0][pick].x - hope)) pick = i;
       }
       tried |= 1u << pick;
-
-      // Climb row by row to the spot nearest where the line is heading.
-      float x = spots_[y0][pick].x, slope = 0;
-      int rows = 1, top = y0;
-      float sy = y0, sx = x, syy = (float)y0 * y0, sxy = y0 * x;
-      for (int y = y0 - 1; y >= 0 && top - y <= kMaxGap + 1; --y) {
-        const int step = top - y;
-        int best = -1;
-        float bestOff = 1e9f;
-        for (int i = 0; i < counts_[y]; ++i) {
-          const float sx1 = spots_[y][i].x;
-          if (fabsf(sx1 - x) > kMaxStep * step) continue;
-          const float off = fabsf(sx1 - (x + slope * step));
-          if (off < bestOff) { bestOff = off; best = i; }
-        }
-        if (best < 0) continue;
-        const float next = spots_[y][best].x;
-        slope = slope * 0.7f + (next - x) / step * 0.3f;
-        x = next;
-        top = y;
-        ++rows;
-        sy += y; sx += x; syy += (float)y * y; sxy += y * x;
-      }
-      if (rows < kMinRows) continue;
-
-      const float d = rows * syy - sy * sy;
-      const float a = (rows * sxy - sy * sx) / d, b = (sx - a * sy) / rows;
-      auto at = [&](int y) {
-        const float v = roundf(a * y + b);
-        return (uint8_t)(v < 0 ? 0 : v > kLineWidth - 1 ? kLineWidth - 1 : v);
-      };
-      const int nearX = at(y0);
-      if (lastX_ < 0 || abs(nearX - lastX_) > kSameLine) ++index_;
-      lastX_ = nearX;
-      lostFor_ = 0;
-      out = {(uint8_t)nearX, (uint8_t)y0, at(top), (uint8_t)top, index_, 0};
-      return true;
+      if (lastX_ >= 0 && fabsf(spots_[y0][pick].x - hope) > kSameLine) break;
+      if (trace(y0, pick, out)) return true;
     }
   }
   if (lastX_ >= 0 && ++lostFor_ >= kForget) lastX_ = -1;

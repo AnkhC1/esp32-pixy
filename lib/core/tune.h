@@ -5,6 +5,7 @@
 struct Tuned {
   uint8_t tolerance;
   int elsewhere;  // matching areas away from the taught box
+  bool spreads;   // the object could not be separated from what is around it
 };
 
 // Picks the widest tolerance that matches nothing else in the picture. If
