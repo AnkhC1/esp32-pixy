@@ -22,9 +22,18 @@ Also connect R4 **5V** to ESP32-CAM **5V**.
 
 ## Power
 
-Run the robot from its battery. On one robot, a laptop's USB port alone was not enough: the camera's Wi-Fi never appeared and the sketch printed `error: no response`, but both worked on a 9 V supply.
+The ESP32-CAM needs about 4.7 V or more on its 5V pin while it is running. Measured there on one robot, with the camera powered from the R4's 5V pin:
 
-To read the serial monitor, switch the battery on first and then plug in USB as well. Keep the wheels off the ground.
+| R4 powered by | ESP32-CAM 5V pin | Camera |
+|---|---|---|
+| Laptop USB only | 4.3 to 4.45 V | Fails: no Wi-Fi, and the sketch prints `error: no response` |
+| 9 V battery in the barrel jack | 4.7 to 4.8 V | Works |
+
+The motors ran from their own 6 V pack.
+
+- Run the robot from its battery. To read the serial monitor, switch the battery on first and then plug in USB as well, with the wheels off the ground.
+- Keep the 5V and GND wires to the camera short, and avoid thin or loose jumpers.
+- A small 9 V battery will not last long. If the camera starts failing after working, change the battery first.
 
 ## The red light on the back
 
