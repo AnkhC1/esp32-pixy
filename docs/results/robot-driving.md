@@ -16,7 +16,7 @@ The 5 misses were one blurred picture as the robot moved off, and one stretch of
 
 **Lighting matters.** Range was poor until the camera was locked with a clear view of the driving area. It locks at power-up, so start it with nobody standing in front.
 
-**Fault found on the way:** with the object centred, only the left wheel turned. The motors matched when tested alone (`examples/motor_check`; both start at about 60). The sketch was changed to use a fixed picture centre instead of the width the library reads at start-up, and that fixed it. A lost width gives the same symptoms in simulation, but was not caught happening on the robot.
+**Fault found on the way:** with the object centred, only the left wheel turned. The motors matched when tested alone (`examples/motor_check`; both start at about 60). The sketch was changed to use a fixed picture centre instead of the width the library reads at start-up, and that fixed it. A lost width gives the same symptoms in simulation, but the robot has only been seen reporting the correct 316, so **the original cause is not confirmed**. Low voltage on USB power, found later, could have made the start-up request fail.
 
 ## Follow a line
 
