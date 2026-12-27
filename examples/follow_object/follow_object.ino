@@ -10,6 +10,7 @@ Pixy2UART pixy;
 // Hold the object where the robot should stop, read "height" in the Serial
 // Monitor, and put that number here.
 const int STOP_HEIGHT = 90;
+const int CENTER_X = 158;   // middle of the picture, which is 316 wide
 const int GO_HEIGHT = 75;   // smaller, so it does not twitch at the stopping point
 const int SPEED = 130;      // 0 to 255
 const float STEER = 0.6;    // higher turns harder
@@ -29,6 +30,8 @@ void setup() {
   // changeProg matters if the last sketch followed a line: uploading a new
   // sketch does not restart the camera.
   while (pixy.init() < 0 || pixy.changeProg("color") < 0) Serial.println("Waiting for the camera");
+  Serial.print("Picture width reported by the camera (should be 316): ");
+  Serial.println(pixy.frameWidth);
 }
 
 void loop() {
@@ -55,14 +58,21 @@ void loop() {
   if (height >= STOP_HEIGHT) arrived = true;
   if (height < GO_HEIGHT) arrived = false;
 
-  Serial.print("height ");
-  Serial.print(height);
-  Serial.println(arrived ? "  arrived" : "  driving");
-
-  if (arrived) {
-    shield.stop();
-  } else {
-    int steering = (x - pixy.frameWidth / 2) * STEER;  // positive turns right
-    shield.drive(SPEED, steering, false, false);
+  int left = 0;
+  int right = 0;
+  if (!arrived) {
+    int steering = (x - CENTER_X) * STEER;  // positive turns right
+    left = constrain(SPEED + steering, -255, 255);
+    right = constrain(SPEED - steering, -255, 255);
   }
+  shield.setMotors(left, right);
+
+  Serial.print("x ");
+  Serial.print(x);
+  Serial.print("  height ");
+  Serial.print(height);
+  Serial.print("  left ");
+  Serial.print(left);
+  Serial.print("  right ");
+  Serial.println(right);
 }

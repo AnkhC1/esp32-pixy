@@ -7,6 +7,7 @@ SnappyXOShield shield(SnappyXOShield::V3);  // V2 for the older shield
 
 const int SPEED = 110;                   // 0 to 255
 const float STEER = 3.0;                 // higher turns harder
+const int CENTER_X = 39;                 // middle of the picture, which is 79 wide in line mode
 const unsigned long LOST_AFTER_MS = 500;
 const bool LIGHT_LINE = false;           // true for a light line on a dark floor
 
@@ -38,7 +39,7 @@ void loop() {
   if (result > 0 && (result & LINE_VECTOR)) {
     lastSeenMs = millis();
     // Steer towards the far end of the line.
-    int error = (int)pixy.line.vectors->m_x1 - (int)pixy.frameWidth / 2;
+    int error = (int)pixy.line.vectors->m_x1 - CENTER_X;
     shield.drive(SPEED, (int)(error * STEER), false, false);  // positive turns right
     Serial.print("error ");
     Serial.println(error);
