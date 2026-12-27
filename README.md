@@ -2,7 +2,7 @@
 
 A low-cost stand-in for the Pixy2 camera, built on an ESP32 camera board. It finds taught colours and follows lines on the board itself, and answers in the Pixy2's serial protocol, so robots use the official Pixy2 Arduino library.
 
-**Status:** working prototype. Colour detection at 20 fps, line finding, and the link to an UNO R4 have all run on real hardware. Driving a robot along a line and testing on varied objects are still to do.
+**Status:** working prototype. Colour detection at 20 fps, line finding, and the link to an UNO R4 have all run on real hardware. A robot has followed an object across a room and stopped at it. Driving along a line and testing on varied objects are still to do.
 
 Run the computer tests with `make test`. Hardware tests are in [docs/bench-tests.md](docs/bench-tests.md).
 

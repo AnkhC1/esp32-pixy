@@ -10,7 +10,7 @@ A camera that finds coloured objects or follows a line, and works with the Pixy2
 
 ## 2. Teach a colour
 
-1. Power the camera and point it at the place where the robot will work. It sets itself for the light it sees when it starts.
+1. Power the camera and point it at the place where the robot will work. It sets itself for the light it sees when it starts, so do not stand in front of it.
 2. Within 60 seconds, join the Wi-Fi network `PixyESP-XXXX`. The password is `pixy-` followed by the same four characters.
 3. Open `http://192.168.4.1`. The picture can take 15 seconds.
 4. Choose a number, then drag a box inside the object.
@@ -50,6 +50,7 @@ Blocks are sorted largest first. `getBlocks()` waits for the next picture, so th
 
 **Examples**, for the SnappyXO Motor Shield (install **SnappyXOShield** 0.4.0 or later from the Library Manager):
 - `examples/follow_object` drives to an object and stops when its box is tall enough.
+- `examples/motor_check` runs each motor alone. Try it first if the robot drives oddly.
 - `examples/line_follow` follows a line. A narrow shadow, such as a table leg's, can look like a line.
 
 **Already have Pixy2 code?** Change `#include <Pixy2.h>` to `#include <Pixy2UART.h>`, and `Pixy2 pixy;` to `Pixy2UART pixy;`. If your sketch does not call `changeProg`, add `pixy.changeProg("color");` after `init()`. Uploading a sketch does not restart the camera, so it stays in the mode the last sketch chose. Distances and steering will need adjusting, because the lens is different.
