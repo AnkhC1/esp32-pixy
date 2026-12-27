@@ -22,11 +22,11 @@ Also connect R4 **5V** to ESP32-CAM **5V**.
 
 ## Power
 
-The ESP32-CAM needs about 4.7 V or more on its 5V pin while it is running. Measured there on one robot, with the camera powered from the R4's 5V pin:
+The ESP32-CAM is sensitive to low voltage on its 5V pin. Measured there on one robot, with the camera powered from the R4's 5V pin:
 
 | R4 powered by | ESP32-CAM 5V pin | Camera |
 |---|---|---|
-| Laptop USB only | 4.3 to 4.45 V | Fails: no Wi-Fi, and the sketch prints `error: no response` |
+| Laptop USB only | 4.3 to 4.45 V | Unreliable: often no Wi-Fi, and the sketch prints `error: no response` |
 | 9 V battery in the barrel jack | 4.7 to 4.8 V | Works |
 
 The motors ran from their own 6 V pack.
