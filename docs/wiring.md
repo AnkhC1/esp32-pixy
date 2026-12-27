@@ -20,6 +20,12 @@ Also connect R4 **5V** to ESP32-CAM **5V**.
 - Never connect R4 pin 1 straight to the ESP32-CAM.
 - Keep the signal wires under about 15 cm.
 
+## Power
+
+Run the robot from its battery. On one robot, a laptop's USB port alone was not enough: the camera's Wi-Fi never appeared and the sketch printed `error: no response`, but both worked on a 9 V supply.
+
+To read the serial monitor, switch the battery on first and then plug in USB as well. Keep the wheels off the ground.
+
 ## The red light on the back
 
 | Light | Meaning | Check |
