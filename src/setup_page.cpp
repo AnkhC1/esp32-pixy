@@ -4,6 +4,7 @@
 #include <WiFi.h>
 #include <esp_camera.h>
 #include <tune.h>
+#include "lamp.h"
 #include "page.h"
 #include "store.h"
 #include "vision_task.h"
@@ -57,7 +58,8 @@ void sendState() {
     snprintf(part, sizeof part, "%s%u", i ? "," : "", sigs[i].tolerance);
     out += part;
   }
-  out += "]";
+  snprintf(part, sizeof part, "],\"lamp\":%d", lampPercent());
+  out += part;
   if (shown.hasLine) {
     snprintf(part, sizeof part, ",\"line\":[%u,%u,%u,%u]", shown.line.x0, shown.line.y0, shown.line.x1, shown.line.y1);
     out += part;
@@ -130,6 +132,17 @@ void doLock() {
   text(200, words);
 }
 
+void doLamp() {
+  if (lampPercent() < 0) return text(400, "This board has no lamp.");
+  const bool kept = lampSet(number("value"));
+  const float seconds = visionLock();  // the old lock was for different light
+  viewedMs = millis();
+  char words[160];
+  snprintf(words, sizeof words, "Lamp at %d%%%s. %s Teach colours again if they no longer match.", lampPercent(),
+           kept ? "" : ", but not saved", seconds >= 0 ? "Locked to the new light." : "Colours were still changing: press Lock.");
+  text(200, words);
+}
+
 void stop() {
   visionEndPreview();
   server.stop();
@@ -166,6 +179,7 @@ void setupPageBegin(const Signature (&saved)[kSignatures]) {
   server.on("/view", HTTP_POST, doView);
   server.on("/tolerance", HTTP_POST, doTolerance);
   server.on("/clear", HTTP_POST, doClear);
+  server.on("/lamp", HTTP_POST, doLamp);
   server.on("/lock", HTTP_POST, doLock);
   server.on("/done", HTTP_POST, [] {
     text(200, "Wi-Fi is off. Your colours are saved. Reset the board to open this page again.");

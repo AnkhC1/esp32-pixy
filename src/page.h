@@ -22,18 +22,22 @@ button[aria-pressed=true]{border-color:#0b57d0;background:#d3e3fd}
 <input id="t" type="range" min="0" max="40" value="12" disabled></label>
 <p>Lower it if the background is matched. Raise it if parts of the object are missed.</p>
 <button id="clear">Clear this colour</button>
-</div><button id="lock">Lock to this lighting</button><button id="done">Done: turn Wi-Fi off</button>
+</div>
+<div id="lampbox" hidden><label>Lamp: <output id="lv">0</output>%
+<input id="l" type="range" min="0" max="100" step="5" value="0"></label></div>
+<button id="lock">Lock to this lighting</button><button id="done">Done: turn Wi-Fi off</button>
 <p id="s"></p>
 <script>
 const $=q=>document.querySelector(q),cv=$('#c'),cx=cv.getContext('2d'),m=$('#m'),im=new Image();
 const colors=['#e60000','#0050ff','#008a00','#b000c8','#c05a00','#007f8f','#555'];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-let sig=1,job=null,drag=null,sliding=false,st={blocks:[],used:[],tol:[]},ready=false,off=false,view=0;
+let sig=1,job=null,drag=null,sliding=false,dimming=false,st={blocks:[],used:[],tol:[]},ready=false,off=false,view=0;
 [...$('#views').children].forEach((b,i)=>b.onclick=()=>{view=i;drag=null;job='/view?view='+i;[...$('#views').children].forEach((x,k)=>x.setAttribute('aria-pressed',k===i));$('#colours').hidden=$('#adjust').hidden=i>0;cv.style.touchAction=i?'auto':'none'});
 for(let i=1;i<8;i++){const b=document.createElement('button');b.onclick=()=>{sig=i;show()};$('#sigs').append(b)}
 function show(){[...$('#sigs').children].forEach((b,i)=>{b.textContent=(i+1)+(st.used[i]?' \u2713':'');b.setAttribute('aria-pressed',i+1===sig);
 b.setAttribute('aria-label','Colour '+(i+1)+(st.used[i]?', taught':', empty'))});
-const t=$('#t');$('#tn').textContent=sig;t.disabled=!st.used[sig-1];if(!sliding&&st.used[sig-1]){t.value=st.tol[sig-1];$('#tv').value=t.value}}
+const t=$('#t');$('#tn').textContent=sig;t.disabled=!st.used[sig-1];if(!sliding&&st.used[sig-1]){t.value=st.tol[sig-1];$('#tv').value=t.value}
+$('#lampbox').hidden=!(st.lamp>=0);if(!dimming&&!job&&st.lamp>=0){$('#l').value=st.lamp;$('#lv').value=st.lamp}}
 function draw(){if(ready)cx.drawImage(im,0,0,632,416);cx.lineWidth=4;cx.font='bold 22px system-ui';
 for(const[g,x,y,w,h,n]of st.blocks){const l=(x-w/2)*2,t=(y-h/2)*2;cx.strokeStyle='#fff';cx.lineWidth=7;cx.strokeRect(l,t,w*2,h*2);
 cx.strokeStyle=colors[g-1];cx.lineWidth=4;cx.strokeRect(l,t,w*2,h*2);const ty=t>26?t-6:t+22;cx.lineWidth=5;cx.strokeStyle='#fff';cx.strokeText(g,l,ty);cx.fillStyle=colors[g-1];cx.fillText(g,l,ty)}
@@ -48,6 +52,8 @@ cv.onpointerup=()=>{if(!drag)return;const r=box();drag=null;job=`/teach?sig=${si
 cv.onpointercancel=()=>{drag=null};
 $('#t').oninput=e=>{sliding=true;$('#tv').value=e.target.value};
 $('#t').onchange=e=>{job=`/tolerance?sig=${sig}&value=${e.target.value}`;sliding=false;st.tol[sig-1]=+e.target.value};
+$('#l').oninput=e=>{dimming=true;$('#lv').value=e.target.value};
+$('#l').onchange=e=>{job='/lamp?value='+e.target.value;dimming=false;m.textContent='Working, up to 15 seconds. Keep the camera still.'};
 $('#clear').onclick=()=>job='/clear?sig='+sig;
 $('#lock').onclick=()=>{job='/lock';m.textContent='Working, up to 15 seconds. Keep the camera still.'};
 $('#done').onclick=()=>job='/done';

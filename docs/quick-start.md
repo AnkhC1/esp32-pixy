@@ -29,6 +29,8 @@ Follow [wiring.md](wiring.md). The ESP32-CAM has no USB port of its own, so it g
 
 **If the light changes,** restart the camera, or press **Lock to this lighting** with a clear view.
 
+**The lamp** slider sets the white LED's brightness, and the camera then locks to the new light. It is saved and comes on before the camera locks at power-up. It helps most within about 60 cm, such as for line following, and does little for distant objects. It uses extra power and can get hot, so use the lowest setting that helps. Do not look straight at it.
+
 **Before driving,** press **Done** or close the page. With it open, the camera drops from 20 pictures a second to between 10 and 20.
 
 ## 4. Read colours from a sketch

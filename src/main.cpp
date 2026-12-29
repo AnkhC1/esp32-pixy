@@ -2,6 +2,7 @@
 #if !defined(APP_CAMERA_SPEED) && !defined(APP_FAKE_CAMERA)
 #include <Arduino.h>
 #include "board_pins.h"
+#include "lamp.h"
 #include "pixy_uart.h"
 #include "setup_page.h"
 #include "status_light.h"
@@ -13,7 +14,7 @@ class Camera : public Device {
   const Results& results() override { copy_ = visionLatest(); return copy_; }
   void setMode(Mode m) override { visionSetMode(m); }
   void setWhiteLine(bool white) override { visionSetWhiteLine(white); }
-  void setLamp(bool on) override { if (kLampPin >= 0) digitalWrite(kLampPin, on); }
+  void setLamp(bool on) override { lampFromRobot(on); }
   uint32_t nowMs() override { return millis(); }
 
  private:
@@ -24,7 +25,7 @@ static Camera camera;
 
 void setup() {
   Serial.begin(115200);
-  if (kLampPin >= 0) { pinMode(kLampPin, OUTPUT); digitalWrite(kLampPin, LOW); }
+  lampBegin();  // before the camera, so that it locks to the light it will work in
   statusLightBegin();
   Serial.printf("\nesp32-pixy on %s\n", kBoardName);
 
